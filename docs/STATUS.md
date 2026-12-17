@@ -1,1 +1,3 @@
-The project has not yet started.
+Nothing has been built yet.
+
+- Plan: `docs/intent.md` updated after a scope interview.
