@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup 3: Flow-led</title>
+<link rel="icon" href="data:,">
+<!-- Direction: the pipeline is the story. A flow band across the top of the dashboard shows the value
+     reaching each stage, how much carries on to the next, and where deals were lost. The board picks up
+     the same band as its column headers. A narrow Midnight icon rail, with labels, leaves room for all
+     six columns at about 210px each. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #F0F4F5; --panel: #FFFFFF; --ink: #073B4C; --muted: rgba(7, 59, 76, 0.7);
+    --track: #E4EBED; --soft: #F4F7F8;
+    --sea: #06D6A0; --sea-ink: #047E5E; --sea-tint: #D2F8EE;
+    --mari-ink: #8C6A26; --mari-tint: #FFF4DE;
+    --coral-ink: #A35C47; --coral-tint: #FEEAE4;
+    --cer: #118AB2; --cer-ink: #0F789B; --cer-tint: #D4EAF1;
+    --rasp: #EF476F; --rasp-ink: #C63B5C; --rasp-tint: #FCDEE5;
+    --mist: #CDD8DB;
+    --sans: 'Instrument Sans', system-ui, sans-serif;
+    --serif: 'Instrument Serif', Georgia, serif;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #D3DDE0; color: var(--ink); font: 14px/1.45 var(--sans); padding: 40px 48px 64px 64px; -webkit-font-smoothing: antialiased; }
+  .shot { position: relative; width: 1440px; }
+  .shot + .shot { margin-top: 56px; }
+  .shot-label { font-size: 15px; font-weight: 600; margin: 0 0 12px 2px; }
+  .shot-label span { font-weight: 400; color: var(--muted); }
+  .fold { position: absolute; left: -52px; width: 44px; font-size: 11px; color: var(--muted); text-align: right; }
+  .fold::after { content: ''; display: block; height: 2px; margin-top: 2px; background: var(--rasp); border-radius: 1px; }
+  .frame { width: 1440px; background: var(--page); border-radius: 14px; display: grid; grid-template-columns: 84px 1fr; overflow: hidden; box-shadow: 0 30px 60px -32px rgba(7, 59, 76, 0.45); }
+  .frame.fixed { height: 900px; }
+  .frame.tall { min-height: 900px; }
+
+  /* Icon rail with labels */
+  .rail { background: var(--ink); color: var(--mist); padding: 18px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .mark { width: 36px; height: 36px; border-radius: 11px; background: var(--sea); color: var(--ink); display: grid; place-items: center; margin-bottom: 18px; }
+  .rail a { width: 68px; padding: 8px 0 6px; border-radius: 12px; display: grid; justify-items: center; gap: 4px; color: var(--mist); text-decoration: none; font-size: 11px; font-weight: 500; }
+  .rail a span { display: grid; width: 40px; height: 30px; place-items: center; border-radius: 10px; }
+  .rail a.active { color: #fff; font-weight: 600; }
+  .rail a.active span { background: var(--sea); color: var(--ink); }
+
+  .main { padding: 24px 32px 40px; min-width: 0; }
+  .head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 32px; margin-bottom: 18px; }
+  .date { font-size: 14px; color: var(--muted); font-weight: 500; margin-bottom: 4px; }
+  .greet { font: 400 42px/1.05 var(--serif); letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 15px; margin-top: 8px; }
+  .sub b { color: var(--ink); font-weight: 600; }
+  .figs { display: flex; gap: 36px; }
+  .figs div { font-size: 12.5px; color: var(--muted); }
+  .figs b { display: block; font: 600 24px/1.2 var(--mono); color: var(--ink); letter-spacing: -0.02em; }
+  .figs em { font-style: normal; color: var(--sea-ink); font-weight: 600; }
+
+  .panel { background: var(--panel); border-radius: 22px; padding: 20px 24px; min-width: 0; }
+  .panel h2 { font-size: 16px; font-weight: 600; }
+  .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .panel-note { font-size: 13px; color: var(--muted); }
+
+  /* The flow band */
+  .flow { height: 222px; margin-top: 4px; }
+  svg .lbl { font: 600 14px var(--sans); fill: var(--ink); }
+  svg .val { font: 600 15px var(--mono); fill: var(--ink); }
+  svg .small { font: 400 12px var(--sans); fill: rgba(7, 59, 76, 0.7); }
+  svg .rate { font: 600 13px var(--mono); fill: var(--ink); }
+  svg .lost { font: 600 12px var(--mono); fill: #C63B5C; }
+  svg .inblock { font: 600 12.5px var(--mono); }
+
+  .row2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; margin: 16px 0 20px; }
+  .row3 { display: grid; grid-template-columns: 1fr 0.9fr 1.1fr; gap: 20px; }
+  .row2 > .panel, .row3 > .panel { display: flex; flex-direction: column; }
+  .chart { flex: 1; min-height: 250px; }
+  .bars { flex: 1; min-height: 232px; }
+  .row3 .stack { flex: 1; grid-auto-rows: 1fr; }
+  svg .axis { font: 11px var(--mono); fill: rgba(7, 59, 76, 0.7); }
+  svg .axis-now { fill: var(--ink); font-weight: 600; }
+  .legend { display: flex; gap: 14px; font-size: 13px; color: var(--muted); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .total { font: 600 20px var(--mono); letter-spacing: -0.02em; }
+
+  /* Follow-ups as an agenda, dated down the left */
+  .agenda { display: grid; }
+  .day { display: grid; grid-template-columns: 64px 20px 1fr; gap: 10px; align-items: start; padding: 7px 0; }
+  .day + .day { box-shadow: 0 -1px 0 #EEF2F3; }
+  .when { font: 600 12.5px var(--mono); padding-top: 1px; }
+  .when.over { color: var(--rasp-ink); }
+  .box { width: 18px; height: 18px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px rgba(7, 59, 76, 0.45); margin-top: 1px; }
+  .day p { font-size: 14px; line-height: 1.35; }
+  .day .meta { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .day .meta a { color: var(--cer-ink); text-decoration: none; font-weight: 500; }
+  .over-pill { font: 600 12px var(--mono); color: #fff; background: var(--rasp); border-radius: 999px; padding: 2px 9px; }
+  .more { font-size: 13px; color: var(--cer-ink); font-weight: 500; padding: 4px 0 0 94px; }
+
+  /* Open pipeline as stacked tiles */
+  .stack { display: grid; gap: 8px; }
+  .stack div { display: grid; grid-template-columns: 1fr auto; align-items: center; border-radius: 12px; padding: 11px 14px; }
+  .stack .n { font-weight: 600; font-size: 14px; }
+  .stack .n small { font-weight: 400; font-size: 12.5px; opacity: 0.8; margin-left: 4px; }
+  .stack .v { font: 600 14px var(--mono); text-align: right; }
+  .stack .v small { display: block; font: 400 11.5px var(--mono); opacity: 0.85; }
+
+  .act { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 7px 0; }
+  .chip { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; }
+  .act p { font-size: 13.5px; line-height: 1.35; }
+  .act .meta { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .act .meta a { color: var(--cer-ink); text-decoration: none; font-weight: 500; }
+  .act.auto p:first-child { color: var(--muted); }
+
+  /* Pipeline: the band becomes the column headers */
+  .board-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 18px; }
+  .board-head h1 { font-size: 28px; font-weight: 600; letter-spacing: -0.015em; }
+  .board-head .figs { margin-left: 40px; margin-right: auto; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: 0; border-radius: 12px; font: 600 14px var(--sans); color: var(--ink); background: var(--sea); }
+  .btn span { display: grid; }
+  .board { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; height: 770px; overflow: hidden; }
+  .col { display: flex; flex-direction: column; min-width: 0; }
+  .chev { height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 22px 0 14px; font-weight: 600; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 10px 50%); border-radius: 10px 0 0 10px; }
+  .col:first-child .chev { clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%); }
+  .col:not(:first-child) .chev { padding-left: 22px; border-radius: 0; }
+  .col:last-child .chev { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 10px 50%); padding-right: 14px; }
+  .chev .cnt { font: 600 12px var(--mono); opacity: 0.85; }
+  .chev .add { margin-left: auto; display: grid; opacity: 0.9; }
+  .col-figs { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 4px 10px; font: 600 14.5px var(--mono); letter-spacing: -0.01em; }
+  .col-figs small { font: 400 11.5px var(--mono); color: var(--muted); letter-spacing: 0; }
+  .cards { display: grid; gap: 8px; align-content: start; }
+  .card { background: var(--panel); border-radius: 12px; padding: 11px 12px; box-shadow: 0 1px 2px rgba(7, 59, 76, 0.07), 0 6px 14px -8px rgba(7, 59, 76, 0.14); }
+  .card h3 { font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+  .card .org { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+  .card .line { display: flex; align-items: center; justify-content: space-between; margin-top: 9px; }
+  .card .val { font: 600 14px var(--mono); }
+  .card .pr { display: flex; align-items: center; gap: 5px; font: 500 11.5px var(--mono); color: var(--muted); }
+  .card .date { font-size: 12px; color: var(--muted); margin-top: 6px; display: flex; align-items: center; gap: 8px; }
+  .card .date.is-late { color: var(--rasp-ink); font-weight: 600; }
+  .late-badge { font-size: 11px; font-weight: 600; color: var(--rasp-ink); background: var(--rasp-tint); border-radius: 6px; padding: 1px 7px; }
+</style>
+</head>
+<body>
+
+<div class="shot">
+  <p class="shot-label">Mockup 3, flow-led <span>Dashboard, 1440 × 900 window</span></p>
+  <div class="fold" style="top: 932px">Fold</div>
+  <div class="frame tall">
+    <aside class="rail">
+      <span class="mark" data-icon="check" data-size="20" data-stroke="3"></span>
+      <a class="active"><span data-icon="dashboard" data-size="20"></span>Dashboard</a>
+      <a><span data-icon="organizations" data-size="20"></span>Organizations</a>
+      <a><span data-icon="contacts" data-size="20"></span>Contacts</a>
+      <a><span data-icon="deals" data-size="20"></span>Deals</a>
+      <a><span data-icon="pipeline" data-size="20"></span>Pipeline</a>
+    </aside>
+
+    <main class="main">
+      <header class="head">
+        <div>
+          <p class="date">Friday, December 18</p>
+          <h1 class="greet">Good morning. Here's where sales stand.</h1>
+          <p class="sub">You have <b>6 overdue follow-ups</b> and 2 due today.</p>
+        </div>
+        <div class="figs">
+          <div><b>$131,000</b>Won this month, 2 deals</div>
+          <div><b>$1,486,000</b>Open pipeline, 28 deals</div>
+          <div><b>$475,000</b>Expected revenue</div>
+          <div><b>72%</b>Win rate, 12 months</div>
+        </div>
+      </header>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div><h2>How value moves through the pipeline</h2>
+          <p class="panel-note">Open deals, and deals won or lost in the last 12 months. Between stages: the share that carried on, and the value lost there.</p></div>
+        </div>
+        <div class="flow" id="m3-flow"></div>
+      </section>
+
+      <div class="row2">
+        <section class="panel">
+          <div class="panel-head"><div><h2>Revenue won</h2><p class="panel-note">Last 12 months</p></div><p class="total">$2,218,000</p></div>
+          <div class="chart" id="m3-line"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>Follow-ups</h2><span class="over-pill">6 overdue</span></div>
+          <div class="agenda" id="m3-agenda"></div>
+          <p class="more">10 more follow-ups</p>
+        </section>
+      </div>
+
+      <div class="row3">
+        <section class="panel">
+          <div class="panel-head"><div><h2>Deals won and lost</h2><p class="panel-note">Last 12 months</p></div>
+            <div class="legend"><span><i style="background:#073B4C"></i>Won</span><span><i style="background:#EF476F"></i>Lost</span></div></div>
+          <div class="bars" id="m3-bars"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>Open pipeline</h2><p class="panel-note">Value and expected</p></div>
+          <div class="stack" id="m3-stack"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>Recent activity</h2></div>
+          <div id="m3-recent"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="shot">
+  <p class="shot-label">Mockup 3, flow-led <span>Pipeline, 1440 × 900 window. The band becomes the column headers, and all six columns fit at about 210px.</span></p>
+  <div class="frame fixed">
+    <aside class="rail">
+      <span class="mark" data-icon="check" data-size="20" data-stroke="3"></span>
+      <a><span data-icon="dashboard" data-size="20"></span>Dashboard</a>
+      <a><span data-icon="organizations" data-size="20"></span>Organizations</a>
+      <a><span data-icon="contacts" data-size="20"></span>Contacts</a>
+      <a><span data-icon="deals" data-size="20"></span>Deals</a>
+      <a class="active"><span data-icon="pipeline" data-size="20"></span>Pipeline</a>
+    </aside>
+    <main class="main" style="padding: 28px 24px 0">
+      <header class="board-head">
+        <h1>Pipeline</h1>
+        <div class="figs">
+          <div><b>$1,486,000</b>Open deals, 28 in all</div>
+          <div><b>$475,000</b>Expected revenue</div>
+        </div>
+        <span class="btn"><span data-icon="plus"></span>New deal</span>
+      </header>
+      <div class="board" id="m3-board"></div>
+    </main>
+  </div>
+</div>
+
+<script src="sample.js"></script>
+<script>
+  const M = MOCK;
+  const typeChip = {
+    call: ['var(--sea-tint)', 'var(--sea-ink)'], email: ['var(--mari-tint)', 'var(--mari-ink)'], note: ['var(--coral-tint)', 'var(--coral-ink)'],
+    stage: ['#EDF1F2', 'rgba(7,59,76,.7)'], won: ['#EDF1F2', 'rgba(7,59,76,.7)'], status: ['#EDF1F2', 'rgba(7,59,76,.7)'],
+  };
+
+  // Flow band: blocks sized by value reached, joined by tapering bands; carry-on rate above, value lost below.
+  const lostFrom = [88000, 212000, 246000, 148000];
+  M.mount(document.getElementById('m3-flow'), (w, h) => {
+    const n = M.funnel.length, bw = 150, gap = (w - n * bw) / (n - 1), maxH = 130, cy = 80;
+    const hh = (f) => (f.share / 100) * maxH;
+    let out = '';
+    M.funnel.forEach((f, i) => {
+      const s = M.stage(f.key), x = i * (bw + gap), bh = hh(f);
+      if (i < n - 1) {
+        const nx = x + bw + gap, nh = hh(M.funnel[i + 1]);
+        out += `<path d="M${x + bw},${cy - bh / 2} L${nx},${cy - nh / 2} L${nx},${cy + nh / 2} L${x + bw},${cy + bh / 2} Z" fill="#E4EBED"/>`;
+        const mx = x + bw + gap / 2, rate = Math.round((M.funnel[i + 1].value / f.value) * 100);
+        out += `<rect x="${mx - 30}" y="${cy - 13}" width="60" height="26" rx="13" fill="#fff"/>`;
+        out += `<text x="${mx}" y="${cy + 4.5}" text-anchor="middle" class="rate">${rate}%</text>`;
+        out += `<text x="${mx}" y="${cy + maxH / 2 + 26}" text-anchor="middle" class="lost">${M.moneyShort(lostFrom[i])} lost</text>`;
+      }
+      out += `<rect x="${x}" y="${cy - bh / 2}" width="${bw}" height="${bh}" rx="12" fill="${s.color}"/>`;
+      out += `<text x="${x + 14}" y="${cy - bh / 2 + 22}" class="inblock" fill="${s.on}">${f.share}%</text>`;
+      out += `<text x="${x}" y="${cy + maxH / 2 + 26}" class="lbl">${s.name}</text>`;
+      out += `<text x="${x}" y="${cy + maxH / 2 + 48}" class="val">${M.money(f.value)}</text>`;
+      out += `<text x="${x}" y="${cy + maxH / 2 + 68}" class="small">${f.count} deals</text>`;
+    });
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Value reaching each stage">${out}</svg>`;
+  });
+
+  M.mount(document.getElementById('m3-line'), (w, h) => M.lineChart({ w, h }));
+  M.mount(document.getElementById('m3-bars'), (w, h) => M.barChart({ w, h, barWidth: 8 }));
+
+  const F = M.followUps;
+  const rows = [
+    ...F.overdue.items.map((t) => ({ ...t, over: true })),
+    ...F.today.items, ...F.upcoming.items.slice(0, 1),
+  ];
+  document.getElementById('m3-agenda').innerHTML = rows.map((t) => `<div class="day">
+    <span class="when${t.over ? ' over' : ''}">${t.due}</span><span class="box"></span>
+    <div><p>${t.text}</p><p class="meta"><a>${t.record}</a>${t.over ? `, <span style="color:var(--rasp-ink);font-weight:500">${t.note}</span>` : ''}</p></div></div>`).join('');
+
+  document.getElementById('m3-stack').innerHTML = M.openByStage.map((o) => {
+    const s = M.stage(o.key);
+    return `<div style="background:${s.tint};color:${s.ink}"><span class="n" style="color:var(--ink)">${s.name}<small style="color:${s.ink}">${o.count} deals</small></span>
+      <span class="v" style="color:var(--ink)">${M.money(o.value)}<small style="color:${s.ink}">${M.money(o.expected)} expected</small></span></div>`;
+  }).join('');
+
+  document.getElementById('m3-recent').innerHTML = M.recent.slice(0, 6).map((a) => {
+    const [bg, fg] = typeChip[a.type];
+    const auto = ['stage', 'won', 'status'].includes(a.type);
+    return `<div class="act${auto ? ' auto' : ''}"><span class="chip" style="background:${bg};color:${fg}">${M.icon(a.type, 14)}</span>
+      <div><p>${a.text}</p><p class="meta"><a>${a.record}</a>, ${a.when}</p></div></div>`;
+  }).join('');
+
+  document.getElementById('m3-board').innerHTML = M.board.map((c) => {
+    const s = M.stage(c.key);
+    const cards = c.deals.map((d) => `<article class="card"><h3>${d.name}</h3><p class="org">${d.org}</p>
+      <div class="line"><span class="val">${M.money(d.value)}</span><span class="pr">${M.ring(s.prob, s.color, 18)}${s.prob}%</span></div>
+      <p class="date${d.late ? ' is-late' : ''}">${d.close}${d.late ? '<span class="late-badge">Late</span>' : ''}</p></article>`).join('');
+    return `<section class="col"><div class="chev" style="background:${s.color};color:${s.on}">${s.name}<span class="cnt">${c.count}</span><span class="add" title="Add deal">${M.icon('plus', 16, 2.25)}</span></div>
+      <p class="col-figs">${M.money(c.value)}<small>${M.moneyShort(c.expected)} expected</small></p>
+      <div class="cards">${cards}</div></section>`;
+  }).join('');
+
+  M.hydrateIcons();
+
+  // Put the fold mark's line exactly 900px below the top of the frame.
+  document.fonts.ready.then(() => document.querySelectorAll('.shot').forEach((shot) => {
+    const fold = shot.querySelector('.fold'), frame = shot.querySelector('.frame');
+    if (fold) fold.style.top = `${frame.offsetTop + 900 - fold.offsetHeight}px`;
+  }));
+</script>
+</body>
+</html>
