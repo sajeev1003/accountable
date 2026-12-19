@@ -58,7 +58,7 @@ The project owner chose **mockup 3, flow-led**: `docs/mockups/mockup-3-flow-led.
 - **Dashboard (2.7):**
   - The four figures sit in a strip in the header, not in tiles.
   - The sales funnel is drawn as the flow band, which also shows the share carried on and the value lost at each stage.
-  - Follow-ups are an agenda showing the first 6, with a link to the rest.
+  - Follow-ups are an agenda showing 6, a mix of overdue, due today and upcoming, with a link to the rest.
   - Open pipeline is one tinted row per stage.
   - Recent activity shows the 6 newest entries, not 10 (also in 1.4).
 - **Panels (2.5):** rounded 22px, with no shadow. Board cards are rounded 12px and keep a soft shadow, because they can be picked up.
@@ -146,6 +146,7 @@ All of a stage change, including its entries and the contact's status, is saved 
 - **Links on edit:**
   - A link that has a value can be changed but not cleared.
   - A link that is blank because its record was deleted shows as "None". The record can be saved with it still blank.
+  - While a deal's organization is None, its main contact can't be changed until an organization is chosen, because the contact has to work there (Concern 7).
 - **Deleting an organization** keeps its contacts and deals. Their organization becomes None.
 - **Deleting a contact** deletes the activities logged on them, including their status change entries. Deals they're the main contact for are kept, with main contact None.
 - **Deleting a deal** deletes the activities logged on it, including its stage change entries.
@@ -266,7 +267,7 @@ Chrome ──► Vite dev server (127.0.0.1:5173) ──/api──► FastAPI (1
 
 - **Loading:** the browser loads every organization, contact, deal and activity once, through the four list endpoints. TanStack Query caches them.
 - **Where things are worked out:**
-  - The frontend works out every table, filter, timeline, total and dashboard figure from that cache, with pure functions in `frontend/src/lib/`, so Vitest can test them.
+  - The frontend works out every table, filter, timeline, total and dashboard figure from that cache, with pure functions in `frontend/src/crm/logic/`, so Vitest can test them.
   - The backend owns every rule that changes data: stage rules, links, deletes and read-only entries. pytest tests these.
 - **After a change:** each change goes to the API, and the affected lists are refetched. A board move updates the screen first (optimistic update), then saves, and goes back if the save fails.
 - **Database file:** it lives at `data/accountable.db`, which git already ignores. `ACCOUNTABLE_DB_PATH` points it elsewhere, which is how the tests use a database of their own.
@@ -275,15 +276,41 @@ Chrome ──► Vite dev server (127.0.0.1:5173) ──/api──► FastAPI (1
 
 ```
 package.json          npm scripts; "frontend" is a workspace
-scripts/dev.mjs       first-run checks and installs, then starts both servers (Node built-ins only)
 pyproject.toml, uv.lock
-backend/accountable/  FastAPI app: main.py, db.py (tables), migrations/ (Alembic), rules.py (stage rules), routes/, sample_data.py, cli.py (seed, empty)
-backend/tests/        pytest
-frontend/src/         app/ (shell, routes), pages/, components/, lib/ (api, metrics, timelines, format), styles/
+scripts/              setup, dev, data (seed, empty) and test, all .mjs
+backend/
+  accountable/
+    main.py           builds the app and starts it
+    cli.py            seed and empty
+    testing.py        the reset address, for tests only
+    core/             what any part of the app needs: settings, clock, database, errors
+    crm/              everything about sales: tables, rules, API, sample data
+    migrations/       Alembic, one history for the whole database
+  tests/              pytest
+frontend/src/
+  app/                the shell, the routes, Not found
+  components/         general building blocks; ui/ holds shadcn/ui
+  lib/                general helpers: calling the API, dates, formatting, search
+  styles/
+  crm/                everything about sales
+    logic/            pure functions: stages, figures, timelines, the board, form rules
+    components/       used by more than one page
+    pages/            one folder for each section
 e2e/                  Playwright Test
 ```
 
-`scripts/dev.mjs` uses only what comes with Node, so it can run before any package is installed.
+The scripts use only what comes with Node, so they can run before any package is installed.
+
+**How the folders work:** Accountable will grow beyond sales into a full Business OS, so the code is grouped by business area.
+
+- **One folder for each area:** `crm/` holds everything about sales, on both sides. A later area, such as invoicing, gets its own folder beside it. The MVP doesn't create folders for things that don't exist yet.
+- **Imports go one way:**
+  - In the backend, `crm/` uses `core/`, and `core/` never uses `crm/`. Only `main.py`, `cli.py`, `testing.py` and `migrations/` use both.
+  - In the frontend, `app/` uses `crm/`, which uses `components/` and `lib/`. Those two know nothing about sales.
+- **Rules don't know about HTTP:** the functions that change data take a database connection and plain values. The API calls them, and so can tests or anything added later, such as an import.
+- **Shared only when it's shared:** a component used by one page lives in that page's folder, and moves to `crm/components/` when a second page needs it.
+- **Plain functions:** there are no base classes, repository classes or plug-in system.
+- **Later plans:** SQLite's own settings stay in `core/db.py`, so a move to Supabase starts there. Sign-in would go in `core/` too.
 
 ### 2.2 Libraries
 
@@ -365,8 +392,8 @@ The brand takes priority over general design guidance. The app is light mode onl
 | primary | Sea Green `#06D6A0` with Midnight text | Main buttons, the New stage, the revenue line, a done check |
 | secondary | Marigold `#FFC145` with Midnight text | The Qualified stage |
 | tertiary | Coral `#F78C6B` with Midnight text | The Proposal stage |
-| info | Cerulean `#118AB2` with white text | The Negotiation stage, links, focus rings |
-| alert | Raspberry `#EF476F` with white text | The Lost stage, late, overdue, delete |
+| info | Cerulean `#118AB2` with white text (large text only, see below) | The Negotiation stage, links, focus rings |
+| alert | Raspberry `#EF476F` with white text (large text only, see below) | The Lost stage, late, overdue, delete |
 | muted | Sea Mist `#CDD8DB` | Labels on the navigation rail, empty chart tracks and chart gridlines |
 
 The bright colours fail contrast as text on white, so text uses darker shades. Each passes 4.5:1 on both white and the page background:
@@ -379,15 +406,19 @@ The bright colours fail contrast as text on white, so text uses darker shades. E
 | Cerulean | `#0F789B` |
 | Raspberry | `#C63B5C` |
 
-Small badges (stage, status, Late) use a pale tint of their colour with the darker text shade:
+**White text on Cerulean and Raspberry:** white on the brand colours reaches only 3.96:1 and 3.62:1. That passes AA for large text (24px, or 18.66px bold), which needs 3:1, but not for smaller text, which needs 4.5:1. So behind smaller white text, the fill is the darker text shade, Cerulean `#0F789B` or Raspberry `#C63B5C`, and both reach 5.02:1. That covers the Negotiation and Lost column headers, the Negotiation block in the flow band, the current stage in the stage bar, the overdue count and the Delete button. Fills with no text on them, such as chart bars, probability rings and focus rings, keep the brand colours.
 
-| Tint | Value |
-|---|---|
-| Sea Green | `#D2F8EE` |
-| Marigold | `#FFF4DE` |
-| Coral | `#FEEAE4` |
-| Cerulean | `#D4EAF1` |
-| Raspberry | `#FCDEE5` |
+Small badges (stage, status, Late, Overdue) use a pale tint of their colour. Text on a tint needs a slightly darker shade than text on white, except Marigold, whose text shade already passes. Each pair passes 4.5:1:
+
+| Tint | Value | Text on it |
+|---|---|---|
+| Sea Green | `#D2F8EE` | `#04795A` |
+| Marigold | `#FFF4DE` | `#8C6A26` |
+| Coral | `#FEEAE4` | `#9B5743` |
+| Cerulean | `#D4EAF1` | `#0D6C8C` |
+| Raspberry | `#FCDEE5` | `#B33553` |
+
+The dashboard's open pipeline rows follow the same table. Text on a tint is either its shade above or ink, never ink-muted, and text is never faded with opacity. The mockup was drawn before these contrast rules, so where its colours differ, this section wins.
 
 Solid colour fills are kept for buttons, chart marks and column markers. Contact statuses take the brand's three side-by-side colours in order of progress: Lead Coral, Qualified Marigold, Customer Sea Green.
 
@@ -449,9 +480,9 @@ The flow band is the sales funnel, and the dashboard's one bold element. It runs
 - **Bands between blocks:** the blocks are joined by tapering bands. Each band shows the share of value that carried on to the next stage, with the value of deals lost at that stage under it in Raspberry.
 - **What it covers:** deals that are open, or that were won or lost in the last 12 months.
 - **How reach is worked out:**
-  - A deal has reached every stage up to its furthest one: its current stage for open and won deals, or the stage it left for Lost.
-  - A lost deal counts as lost at the stage it left.
-  - A lost deal with no stage change entry counts as lost at New.
+  - A deal has reached every stage up to its furthest one: its current stage if it's open or won, or the last open stage it was in if it's lost.
+  - A lost deal counts as lost at that last open stage. A deal moved from Negotiation to Won and then to Lost counts as lost at Negotiation, so the Won block only holds deals that are won.
+  - A lost deal whose stage change entries show no open stage, or that has no entries, counts as lost at New.
 
 **Second row**
 
@@ -459,7 +490,8 @@ The flow band is the sales funnel, and the dashboard's one bold element. It runs
 - **Follow-ups:** an agenda of the follow-ups that aren't done, in date order: overdue first, then today, then the next 14 days.
   - **Each row:** the due date on the left ("Today" for today, Raspberry when overdue), a "Mark done" checkbox, the description and a link to its contact or deal. Overdue rows also say how late they are, such as "6 days overdue".
   - **Overdue count:** a Raspberry pill in the panel's corner.
-  - **Length:** the panel shows the first 6. A link such as "10 more follow-ups" opens the rest of the list in place.
+  - **Which ones show:** 6 in total. Up to 3 overdue, the longest overdue first, then the ones due today, then upcoming ones, soonest first. If that comes to fewer than 6, more overdue ones fill the space. With the sample data, that's 3 overdue, 2 due today and 1 upcoming, as in the mockup.
+  - **The rest:** a link such as "10 more follow-ups" opens the whole list in place, in date order.
   - **Marking done:** a follow-up marked done leaves the list.
 - **Height and fold:** the two panels are the same height. In a 1440 × 900 window the whole follow-ups panel is above the fold.
 
@@ -483,6 +515,7 @@ There are three tables: organizations, contacts and deals. They use TanStack Tab
 | Contacts | Name ↑, Organization, Job title, Email, Phone, Status, Last activity |
 | Deals | Close date ↑, Name, Organization, Main contact, Stage, Value, Probability, Expected revenue |
 
+- **Last activity:** on the contact table, this is the date of the newest entry on the contact's timeline (1.4). It counts entries on the deals they're the main contact for and automatic entries, so the table and the contact's page always agree. A contact with no entries shows "None" in muted text.
 - **Sorting:** clicking a heading sorts by that column, and clicking again reverses the order. An arrow shows the current sort.
 - **Search:** it matches any text column, ignoring case, and resets to page 1. A footer reads "1–25 of 312", with previous and next buttons.
 - **Rows:**
@@ -548,7 +581,7 @@ Logged entries have Edit and Delete. Automatic entries have neither, and are dra
 ### 2.11 Forms and dialogs
 
 - **Opening:** add and edit forms open in a dialog. They're the same form for both, with the record's values filled in when editing.
-- **Pickers:** organization and contact pickers are searchable lists, because there can be 1,000 contacts. The deal form's contact picker lists only contacts at the chosen organization.
+- **Pickers:** organization and contact pickers are searchable lists, because there can be 1,000 contacts. The deal form's contact picker lists only contacts at the chosen organization, and is disabled until one is chosen.
 - **Errors:** they show under the field, in plain words, such as "Enter a name" or "That organization already exists".
 - **Saving:** Save is disabled while saving. A message confirms the save, and the dialog closes.
 - **Delete dialog:** it names the record and says what happens to linked records, with counts (1.3). It has a Raspberry "Delete" button and a "Cancel" button, and Cancel has the focus. Deleting from a record's page goes back to its table.
@@ -564,8 +597,8 @@ Logged entries have Edit and Delete. Automatic entries have neither, and are dra
 - Dashboard figures, checked against hand-worked data:
   - revenue and deals won by month, including a deal won in its month
   - open pipeline, expected revenue and win rate
-  - funnel reach, including a deal lost from Proposal
-  - follow-up groups
+  - funnel reach, including a deal lost from Proposal and one moved from Won to Lost
+  - follow-up groups, and which 6 the panel shows
 - Board totals before and after a move.
 - Timeline building: a contact's timeline includes their deals' entries, and an organization's includes everything on its contacts and deals, newest first.
 - Late detection, money and date formatting, and table search across columns.
@@ -583,7 +616,7 @@ Logged entries have Edit and Delete. Automatic entries have neither, and are dra
 - **Links:**
   - required on add
   - a value can't be cleared on edit, but a blank one can stay blank
-  - the main contact must work at the deal's organization
+  - the main contact must work at the deal's organization, and can't be changed while the organization is None
 - **Deletes:** what's kept, what's set to None and what's removed, for each kind of record.
 - **Automatic entries:** they can't be edited or deleted (409).
 - **Migrations:**
