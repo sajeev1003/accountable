@@ -121,9 +121,10 @@ function Cards({
     },
   })
   return (
+    // The scrollbar sits in the gap beside the column, so the cards are as wide as their header.
     <div
       ref={scroller}
-      className="-mx-1 min-h-0 overflow-x-hidden overflow-y-auto px-1 pt-1 [scrollbar-color:var(--color-muted)_transparent] [scrollbar-width:thin]"
+      className="scrollbar-slim -mr-2 -ml-0.5 min-h-0 overflow-x-hidden overflow-y-auto px-0.5 pt-1 [scrollbar-gutter:stable]"
     >
       <ul
         aria-label={label}

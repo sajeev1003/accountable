@@ -95,6 +95,18 @@
   }
 }
 
+/* A 6px scrollbar with no arrow buttons, for lists inside a screen. Chrome ignores this where scrollbar-width or
+   scrollbar-color is set. */
+@utility scrollbar-slim {
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background: var(--color-muted);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

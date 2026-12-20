@@ -52,6 +52,8 @@ When an update changes the tables, Accountable updates your database the next ti
 - Build, phase 6: the pipeline board, with dragging by mouse and moving by keyboard. Dragging stuttered with 500 deals, so each column only draws the cards near what's in view, using TanStack Virtual (the spec allows this in 2.10).
 - Build, phase 7: the dashboard, with every figure checked against the data.
 - Build, phase 8: tests for speed, working offline and using the keyboard alone, then a full run-through in Chrome. `npm test` passes from a fresh copy. With the large data set, every screen opens in about half a second, and searching, sorting, paging and dropping a card take less than a tenth of a second.
+- Tests: `npm test` is in `AGENTS.md`, and was checked to fail when a test in any of the three groups fails. It now also fails if a test is left marked `.only`, which would stop the others from running.
+- Design: the running app was compared with mockup 3 again, at 1440 × 900 and 1280 × 720. Two things on the pipeline were put right: scrollbars no longer make the cards narrower than their headers, and late dates are in semibold. The end-to-end tests now show scrollbars, as Chrome does for people, so they catch the first one.
 
 ## Not checked
 

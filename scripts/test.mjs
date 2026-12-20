@@ -1,5 +1,6 @@
 // Runs every test: the frontend's, the backend's, then the end-to-end ones.
 // All three run even if one fails, and the command fails if any did.
+// A test left marked ".only" counts as a failure, because it would stop the others from running.
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { packageScript, python, root, setup } from './setup.mjs'
@@ -15,13 +16,13 @@ const groups = [
     commands: [
       typeCheck('frontend'),
       typeCheck('e2e'),
-      [node, [packageScript('vitest', 'vitest.mjs'), 'run'], 'frontend'],
+      [node, [packageScript('vitest', 'vitest.mjs'), 'run', '--allowOnly=false'], 'frontend'],
     ],
   },
   { name: 'Backend unit tests', commands: [[python, ['-m', 'pytest', '-q'], '.']] },
   {
     name: 'End-to-end tests',
-    commands: [[node, [packageScript('@playwright/test', 'cli.js'), 'test', '--config', 'e2e/playwright.config.ts'], '.']],
+    commands: [[node, [packageScript('@playwright/test', 'cli.js'), 'test', '--forbid-only', '--config', 'e2e/playwright.config.ts'], '.']],
   },
 ]
 

@@ -321,6 +321,12 @@ test('all six columns fit without sideways scrolling, and each scrolls on its ow
     const widths = boxes.map((box) => Math.round(box!.width))
     expect(Math.min(...widths)).toBeGreaterThanOrEqual(180)
     expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1)
+    // The scrollbars sit between the columns, so they don't make the cards narrower than their headers.
+    for (const [index, [, name]] of stages.entries()) {
+      const card = (await columnOf(page, name).getByRole('listitem').first().boundingBox())!
+      expect(Math.abs(card.x - boxes[index]!.x)).toBeLessThanOrEqual(1)
+      expect(Math.abs(card.width - boxes[index]!.width)).toBeLessThanOrEqual(1)
+    }
     const last = boxes.at(-1)!
     expect(last.x + last.width).toBeLessThanOrEqual(viewport.width)
     const page_ = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])

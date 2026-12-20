@@ -77,7 +77,7 @@ export function DealCard({
         draggable={false}
         {...listeners}
         aria-describedby={attributes['aria-describedby']}
-        className={cn(cardClasses, 'touch-none', isDragging && 'bg-track shadow-none *:invisible')}
+        className={cn(cardClasses, 'touch-none outline-offset-0', isDragging && 'bg-track shadow-none *:invisible')}
       >
         <CardFace deal={deal} organization={organization} />
       </Link>

@@ -23,6 +23,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${webPort}`,
     channel: 'chrome',
+    // Playwright hides scrollbars, which hid a problem with the pipeline's columns. People see them, so the tests do too.
+    launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] },
     viewport: { width: 1440, height: 900 },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',

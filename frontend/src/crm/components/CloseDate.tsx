@@ -9,7 +9,7 @@ export function CloseDate({ deal }: { deal: Pick<Deal, 'stage' | 'close_date'> }
   const late = isLate(deal, useToday())
   return (
     <span className="inline-flex items-center gap-2">
-      <span className={cn(late && 'text-alert-text')}>{formatDay(deal.close_date)}</span>
+      <span className={cn(late && 'font-semibold text-alert-text')}>{formatDay(deal.close_date)}</span>
       {late && <LateBadge />}
     </span>
   )

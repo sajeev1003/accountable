@@ -30,7 +30,7 @@ export function FollowUps({ followUps }: { followUps: FollowUp[] }) {
       ) : (
         <>
           {/* The whole list scrolls inside the panel, so the rest of the dashboard stays where it is. */}
-          <ol className={cn('-mx-2 px-2', all && others > 0 && 'max-h-[324px] overflow-y-auto [scrollbar-width:thin]')}>
+          <ol className={cn('-mx-2 px-2', all && others > 0 && 'scrollbar-slim max-h-[324px] overflow-y-auto pr-0.5')}>
             {(all ? followUps : first).map((followUp) => (
               <AgendaRow key={followUp.activity.id} {...followUp} />
             ))}
