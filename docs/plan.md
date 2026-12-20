@@ -88,7 +88,7 @@ Every phase that adds a screen also gives it:
 
 ### Phase 1: One command starts an empty app
 
-**Status:** not started
+**Status:** done
 
 This comes first because starting on Windows, Mac and Linux is hard to fix later, and everything else is tested through it.
 
@@ -108,7 +108,7 @@ How the scripts work:
 
 ### Phase 2: Database, rules and API
 
-**Status:** not started
+**Status:** done
 
 1. The four tables and the first migration (spec 2.3).
 2. The rules, in the `crm/` file for each record, then the routes in spec 2.4. Write the tests with each rule.
@@ -128,7 +128,7 @@ Details the spec leaves to the build:
 
 ### Phase 3: Sample data, seed and empty
 
-**Status:** not started
+**Status:** done
 
 1. The normal sample set, then the large one, from the same code. They follow spec 1.7 and the sample business in the spec's "Other decisions": commercial solar, battery storage, LED lighting and EV charging, with deals from about $8,000 to $350,000.
 2. A new database gets the sample data on its first start.
@@ -141,7 +141,7 @@ A new database is built in a temporary file, `data/accountable.new.db`, and rena
 
 ### Phase 4: Tables, forms and deleting
 
-**Status:** not started
+**Status:** done
 
 1. `lib/api.ts` and `crm/queries.ts`: load the four lists once, and refetch the affected ones after each change.
 2. The figures the tables show, with their tests first:
@@ -172,7 +172,7 @@ Which lists are refetched:
 
 ### Phase 5: Record pages, activities and timelines
 
-**Status:** not started
+**Status:** done
 
 1. The three record pages with their linked records (spec 2.9). Revenue won joins `metrics.ts` for the organization page.
 2. The timelines on those pages, from phase 4's `timelines.ts`.
@@ -186,7 +186,7 @@ If the user leaves "when it happened" at its default, the form doesn't send a ti
 
 ### Phase 6: Pipeline board
 
-**Status:** not started
+**Status:** done
 
 This is the riskiest phase, so check the two hardest parts before polishing: dragging smoothly with the large data set, and moving a card by keyboard.
 
@@ -200,7 +200,7 @@ This is the riskiest phase, so check the two hardest parts before polishing: dra
 
 ### Phase 7: Dashboard
 
-**Status:** not started
+**Status:** done
 
 It comes after the other screens so that every figure on it can be checked against a screen that already works.
 
@@ -214,7 +214,7 @@ It comes after the other screens so that every figure on it can be checked again
 
 ### Phase 8: Speed, polish and the run-through
 
-**Status:** not started
+**Status:** done, except for the project owner's own try-out
 
 1. The speed tests with the large data set, fixing anything over budget.
 2. The offline test, and the keyboard test on every screen. The agent also checks focus and contrast by eye, because automated checks miss some cases, such as text inside charts.

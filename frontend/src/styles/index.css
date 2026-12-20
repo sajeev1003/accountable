@@ -1,0 +1,105 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/instrument-sans";
+@import "@fontsource/instrument-serif";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* The brand's colours, type and shapes (docs/spec.md, 2.5). contrast.test.ts reads the colours from here. */
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* Surfaces */
+  --color-page: #f0f4f5;
+  --color-panel: #ffffff;
+  --color-track: #e4ebed;
+  --color-soft: #f4f7f8;
+  --color-line: #e9eef0;
+
+  /* Ink */
+  --color-ink: #073b4c;
+  --color-ink-muted: rgb(7 59 76 / 0.7);
+  --color-field: rgb(7 59 76 / 0.55);
+  --color-on-dark: #ffffff;
+
+  /* Brand colours, for fills */
+  --color-primary: #06d6a0;
+  --color-secondary: #ffc145;
+  --color-tertiary: #f78c6b;
+  --color-info: #118ab2;
+  --color-alert: #ef476f;
+  --color-muted: #cdd8db;
+
+  /* Darker shades, for text on white and on the page, and for fills behind small white text */
+  --color-primary-text: #047e5e;
+  --color-secondary-text: #8c6a26;
+  --color-tertiary-text: #a35c47;
+  --color-info-text: #0f789b;
+  --color-alert-text: #c63b5c;
+
+  /* Pale tints, with the text shade for each */
+  --color-primary-tint: #d2f8ee;
+  --color-on-primary-tint: #04795a;
+  --color-secondary-tint: #fff4de;
+  --color-on-secondary-tint: #8c6a26;
+  --color-tertiary-tint: #feeae4;
+  --color-on-tertiary-tint: #9b5743;
+  --color-info-tint: #d4eaf1;
+  --color-on-info-tint: #0d6c8c;
+  --color-alert-tint: #fcdee5;
+  --color-on-alert-tint: #b33553;
+  --color-ink-tint: #dae2e4;
+
+  --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  --radius-panel: 22px;
+  --radius-dialog: 18px;
+  --radius-card: 12px;
+  --radius-control: 10px;
+  --radius-badge: 6px;
+
+  --shadow-card: 0 1px 2px rgb(7 59 76 / 0.07), 0 6px 14px -8px rgb(7 59 76 / 0.14);
+  --shadow-lifted: 0 18px 36px -12px rgb(7 59 76 / 0.35);
+  --shadow-popover: 0 12px 32px -8px rgb(7 59 76 / 0.28);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  /* One focus ring everywhere, drawn outside the element so it shows on any colour. */
+  :focus-visible,
+  /* In a time field the focus is on the hours or the minutes, inside it. */
+  input[type="time"]:focus-within {
+    outline: 2px solid var(--color-info);
+    outline-offset: 2px;
+  }
+  /* Chrome draws the search box's clear button in its own blue. */
+  ::-webkit-search-cancel-button {
+    filter: grayscale(1) brightness(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
