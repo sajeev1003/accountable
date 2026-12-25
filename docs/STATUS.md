@@ -130,3 +130,6 @@ Accountable has only been run on Windows. It's written to work on Mac and Linux 
 
 - **Log activity:** what was typed in a contact's or deal's "Log activity" form is lost if that contact or deal is deleted elsewhere, because the page changes to "Not found".
 - **Editing an activity:** an activity's edit dialog closes, losing what was typed, if the organization, contact or deal whose page it's on is deleted elsewhere, because the timeline goes with the page.
+- **A very large move index:** a move sent straight to the API with an index of 2^63 or more fails with a 500 error instead of putting the card last, as `docs/plan.md` says it should (`backend/accountable/crm/schemas.py`, `backend/accountable/crm/deals.py`). The app never sends one.
+- **Extreme times:** an activity time sent straight to the API near year 1 or 9999 with a time zone offset, such as `9999-12-31T23:00:00-05:00`, fails with a 500 error instead of a 422 message, because changing it to UTC overflows (`backend/accountable/core/db.py`). The app's forms always send UTC, so they can't send one.
+- **Server errors:** when the backend fails with a 500 error, the browser says "Accountable isn't answering. Check that it's still running", though it did answer (`frontend/src/lib/api.ts`).
