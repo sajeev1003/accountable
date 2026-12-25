@@ -8,6 +8,7 @@ import {
   greeting,
   movedMessage,
   organizationDeleteWarning,
+  placeName,
   savedDealMessage,
 } from './messages'
 import { activity, contact, crm, deal, organization } from './testData'
@@ -132,6 +133,17 @@ describe("the dashboard's line about follow-ups", () => {
   test('marks the overdue part, for bold', () => {
     expect(followUpLine(6, 2).overdue).toBe('6 overdue follow-ups')
   })
+
+  test('writes both counts with commas in every wording', () => {
+    expect(line(1234, 1500)).toBe('You have 1,234 overdue follow-ups and 1,500 due today.')
+    expect(line(1234, 0)).toBe('You have 1,234 overdue follow-ups and none due today.')
+    expect(line(0, 1500)).toBe('Nothing is overdue. You have 1,500 follow-ups due today.')
+  })
+})
+
+test("a card's place on the board counts from 1, with commas", () => {
+  expect(placeName('qualified', 1)).toBe('place 2 in Qualified')
+  expect(placeName('won', 1233)).toBe('place 1,234 in Won')
 })
 
 test.each([

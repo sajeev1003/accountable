@@ -99,6 +99,22 @@ def test_a_follow_up_can_be_marked_done_and_not_done_again(client, contact):
         assert client.patch(f"/api/activities/{activity['id']}", json={"done": done}).json()["done"] is done
 
 
+def test_done_is_only_kept_with_a_follow_up_date(client, contact):
+    body = {"type": "call", "description": "Intro", "contact_id": contact, "done": True}
+
+    logged = client.post("/api/activities", json=body).json()
+    assert (logged["follow_up_date"], logged["done"]) == (None, False)
+    edited = client.patch(f"/api/activities/{logged['id']}", json={"done": True}).json()
+    assert (edited["follow_up_date"], edited["done"]) == (None, False)
+
+    # So a follow-up date added later starts as not done, and shows on the dashboard.
+    dated = client.patch(f"/api/activities/{logged['id']}", json={"follow_up_date": "2026-12-21"}).json()
+    assert (dated["follow_up_date"], dated["done"]) == ("2026-12-21", False)
+
+    with_a_date = client.post("/api/activities", json={**body, "follow_up_date": "2026-12-21"}).json()
+    assert (with_a_date["follow_up_date"], with_a_date["done"]) == ("2026-12-21", True)
+
+
 def test_taking_away_a_follow_up_date_clears_done(client, crm, contact):
     note = crm.note(contact_id=contact, follow_up_date=date(2026, 12, 21), done=True)
 

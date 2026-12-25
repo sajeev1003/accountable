@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { z } from 'zod'
+import { onATurkishComputer } from '@/lib/testLanguage'
 import { activitySchema, contactSchema, dealSchema, organizationSchema } from './schemas'
 import { contact, deal, organization } from './testData'
 
@@ -25,6 +26,23 @@ describe('an organization', () => {
       expect(check({ name })).toEqual({ name: 'That organization already exists' })
     },
   )
+
+  test('compares names the way the backend does, so "STRASSE" matches "Straße"', () => {
+    expect(check({ name: 'STRASSE BAU' }, [organization(2, { name: 'Straße Bau' })])).toEqual({
+      name: 'That organization already exists',
+    })
+    expect(check({ name: 'Strasbourg Bau' }, [organization(2, { name: 'Straße Bau' })])).toEqual({})
+    expect(check({ name: 'SS HOLDINGS' }, [organization(2, { name: 'ẞ Holdings' })])).toEqual({
+      name: 'That organization already exists',
+    })
+  })
+
+  test('compares names the same way on a computer set to Turkish, whose lower case "I" is "ı"', () => {
+    onATurkishComputer()
+    const others = [organization(2, { name: 'INDIGO IRON' })]
+    expect(check({ name: 'indigo iron' }, others)).toEqual({ name: 'That organization already exists' })
+    expect(check({ name: 'ındıgo ıron' }, others)).toEqual({})
+  })
 
   test.each([
     ['harborlogistics.example', 'https://harborlogistics.example'],

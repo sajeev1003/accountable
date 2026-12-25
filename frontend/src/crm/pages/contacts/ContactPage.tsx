@@ -1,10 +1,10 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Fact, Facts } from '@/components/Facts'
 import { None } from '@/components/None'
 import { PageHeader } from '@/components/PageHeader'
 import { Panel } from '@/components/Panel'
-import { RecordActions } from '@/components/RecordActions'
+import { RecordActions, RecordPage, useRecordDialog } from '@/components/RecordActions'
 import { StatusBadge } from '@/crm/components/badges'
 import { DealList } from '@/crm/components/DealList'
 import { LogActivity } from '@/crm/components/LogActivity'
@@ -22,17 +22,24 @@ export function ContactPage({ notFound }: { notFound: ReactNode }) {
   const navigate = useNavigate()
   const id = Number(useParams().id)
   const contact = crm.contactById.get(id)
-  const [dialog, setDialog] = useState<'edit' | 'delete'>()
+  const dialog = useRecordDialog(contact)
 
   const deals = useMemo(() => crm.deals.filter((deal) => deal.contact_id === id), [crm, id])
   const timeline = useMemo(() => contactTimeline(crm, id), [crm, id])
 
-  if (!contact) return notFound
+  const dialogs =
+    dialog.shown &&
+    (dialog.shown.action === 'edit' ? (
+      <ContactForm contact={dialog.shown.record} onClose={dialog.close} />
+    ) : (
+      <DeleteContact contact={dialog.shown.record} onDeleted={() => navigate('/contacts')} onClose={dialog.close} />
+    ))
+  if (!contact) return <RecordPage dialogs={dialogs}>{notFound}</RecordPage>
   const organization = nameOf(crm.organizationById, contact.organization_id)
   return (
-    <>
+    <RecordPage dialogs={dialogs}>
       <PageHeader title={contact.name} badge={<StatusBadge status={contact.status} />}>
-        <RecordActions onEdit={() => setDialog('edit')} onDelete={() => setDialog('delete')} />
+        <RecordActions onAction={dialog.open} />
       </PageHeader>
 
       <div className="mb-5 rounded-panel bg-panel px-6 py-5">
@@ -85,11 +92,6 @@ export function ContactPage({ notFound }: { notFound: ReactNode }) {
           <DealList deals={deals} emptyMessage="They aren't the main contact for any deals yet." />
         </Panel>
       </div>
-
-      {dialog === 'edit' && <ContactForm contact={contact} onClose={() => setDialog(undefined)} />}
-      {dialog === 'delete' && (
-        <DeleteContact contact={contact} onDeleted={() => navigate('/contacts')} onClose={() => setDialog(undefined)} />
-      )}
-    </>
+    </RecordPage>
   )
 }

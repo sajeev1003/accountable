@@ -311,6 +311,20 @@ test("a move that can't be saved puts the card back, and says so", async ({ page
   await expect.poll(async () => (await dealsIn(api, 'won'))[0]!.id).toBe(first!.id)
 })
 
+test('a move that fails because the deal has gone brings the board up to date', async ({ page, api, request, consoleWatch }) => {
+  consoleWatch.allow(requestFailed)
+  const [first, second] = await dealsIn(api, 'new')
+  // Deleted somewhere else, such as in another tab, after the board was loaded.
+  expect((await request.delete(`/api/deals/${first!.id}`)).status()).toBe(204)
+  await expect(cardOf(page, first!)).toBeVisible()
+
+  await drag(page, cardOf(page, first!), columnOf(page, 'Won').getByRole('listitem').first())
+  await page.mouse.up()
+  await expectMessage(page, `${first!.name} wasn't moved.`)
+  await expect(cardOf(page, first!)).toHaveCount(0)
+  await expectTopCards(columnOf(page, 'New'), [second!.id])
+})
+
 test('all six columns fit without sideways scrolling, and each scrolls on its own', async ({ page, api }) => {
   for (const viewport of [
     { width: 1440, height: 900 },

@@ -1,6 +1,12 @@
+import json
+from pathlib import Path
+
 import pytest
 
 from accountable.crm import organizations
+
+# Groups of names that count as the same, which the browser's tests check too.
+SAME_NAMES = Path(__file__).parents[2] / "frontend" / "src" / "lib" / "sameNames.json"
 
 
 @pytest.fixture
@@ -44,6 +50,17 @@ def test_organization_names_are_unique_with_accents_too(client, crm):
     # The same letters, with the accent stored as a separate character.
     assert "name" in errors(client.post("/api/organizations", json={"name": "E\u0301cole Primaire"}))
     assert client.post("/api/organizations", json={"name": "Ecole Primaire"}).status_code == 201
+
+
+def test_organization_names_count_as_the_same_as_the_browser_counts_them(client):
+    """The browser's tests check the same groups of names, so its duplicate check and this one always agree."""
+    groups = json.loads(SAME_NAMES.read_text(encoding="utf-8"))
+
+    for first, *others in groups:
+        # Each group's first name is added, so it differs from every group added before it.
+        assert client.post("/api/organizations", json={"name": first}).status_code == 201, first
+        for name in others:
+            assert "name" in errors(client.post("/api/organizations", json={"name": name})), name
 
 
 def test_an_organization_can_change_the_case_of_its_own_name_but_not_take_anothers(client, crm, organization):

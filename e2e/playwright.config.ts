@@ -1,10 +1,9 @@
 import { rmSync } from 'node:fs'
 import path from 'node:path'
 import { defineConfig } from '@playwright/test'
+import { apiPort, webPort } from './ports.ts'
 
 const root = path.resolve(import.meta.dirname, '..')
-const webPort = 5183
-const apiPort = 8010
 
 // The tests have a database of their own, and each run starts with a new one.
 const databasePath = path.join(root, 'tmp', 'e2e', 'accountable.db')

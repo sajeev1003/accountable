@@ -65,7 +65,8 @@ def check_links(connection: sa.Connection) -> None:
     """Foreign keys are off during a migration, so this makes sure none were broken by it."""
     broken = connection.exec_driver_sql("PRAGMA foreign_key_check").fetchall()
     if broken:
-        raise RuntimeError(f"The migration broke {len(broken)} links between records, so it was undone.")
+        links = "link" if len(broken) == 1 else "links"
+        raise RuntimeError(f"The migration broke {len(broken):,} {links} between records, so it was undone.")
 
 
 def migrate(engine: sa.Engine) -> None:

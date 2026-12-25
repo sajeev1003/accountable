@@ -16,7 +16,9 @@ export default defineConfig({
     host: '127.0.0.1',
     port: webPort,
     strictPort: true,
-    proxy: { '/api': `http://127.0.0.1:${apiPort}` },
+    // Vite refuses a request for a site with any other name, such as a web page elsewhere that points its own name at
+    // 127.0.0.1 (DNS rebinding). The name goes on to the backend unchanged, so the backend refuses it as well.
+    proxy: { '/api': { target: `http://127.0.0.1:${apiPort}`, changeOrigin: false } },
   },
   test: {
     environment: 'node',

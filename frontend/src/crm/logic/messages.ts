@@ -1,6 +1,6 @@
 /** The sentences Accountable writes from the data. */
 import { formatDay } from '@/lib/dates'
-import { count } from '@/lib/format'
+import { count, number } from '@/lib/format'
 import type { Activity, Contact, Crm, Deal, Organization, SavedDeal, Stage } from '@/crm/types'
 import { isOpen, stageName } from './stages'
 
@@ -61,7 +61,7 @@ function newCustomer(deal: SavedDeal): string | false {
 /** The dashboard's line under the greeting. `overdue` is the part shown in bold. */
 export function followUpLine(overdue: number, dueToday: number): { before: string; overdue: string; after: string } {
   if (overdue > 0) {
-    const today = dueToday > 0 ? `${dueToday} due today` : 'none due today'
+    const today = dueToday > 0 ? `${number(dueToday)} due today` : 'none due today'
     return { before: 'You have ', overdue: count(overdue, 'overdue follow-up'), after: ` and ${today}.` }
   }
   const after =
@@ -69,6 +69,11 @@ export function followUpLine(overdue: number, dueToday: number): { before: strin
       ? `Nothing is overdue. You have ${count(dueToday, 'follow-up')} due today.`
       : 'Nothing is overdue or due today.'
   return { before: '', overdue: '', after }
+}
+
+/** Where a card is on the board, for screen readers, such as "place 2 in Qualified". `index` counts from 0. */
+export function placeName(stage: Stage, index: number): string {
+  return `place ${number(index + 1)} in ${stageName(stage)}`
 }
 
 export function greeting(hour: number): string {

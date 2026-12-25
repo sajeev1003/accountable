@@ -4,6 +4,7 @@
  */
 import { z } from 'zod'
 import type { Contact, Deal, LoggedType, Organization, Stage, Status } from '@/crm/types'
+import { folded } from '@/lib/search'
 
 export const MAX_VALUE = 100_000_000
 export const MAX_DESCRIPTION = 2000
@@ -33,8 +34,9 @@ function wholeNumber(max: number, message: string) {
     .transform(Number)
 }
 
+/** A name as the backend compares it, so "STRASSE" and "Straße" are the same name. */
 function sameName(text: string): string {
-  return text.trim().normalize('NFKC').toLocaleLowerCase()
+  return folded(text.trim())
 }
 
 /** `others` are the organizations whose names are taken, so it leaves out the one being edited. */

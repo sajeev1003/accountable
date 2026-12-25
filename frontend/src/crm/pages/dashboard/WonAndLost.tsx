@@ -50,7 +50,7 @@ export function WonAndLost({ months }: { months: MonthResult[] }) {
                 tickLine={false}
                 tick={<MonthTick last={months.at(-1)!.month} />}
               />
-              <YAxis axisLine={false} tickLine={false} width={28} tick={axisText} allowDecimals={false} />
+              <YAxis axisLine={false} tickLine={false} width={28} tick={axisText} tickFormatter={number} allowDecimals={false} />
               <Tooltip
                 cursor={{ fill: 'var(--color-page)', stroke: 'none' }}
                 isAnimationActive={false}
@@ -86,8 +86,8 @@ export function WonAndLost({ months }: { months: MonthResult[] }) {
             headings={['Month', 'Won', 'Lost']}
             rows={months.map(({ month, won, lost }) => [
               formatMonth(month, 'full'),
-              String(won.count),
-              String(lost.count),
+              number(won.count),
+              number(lost.count),
             ])}
           />
         </>

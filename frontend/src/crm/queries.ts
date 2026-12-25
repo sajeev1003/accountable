@@ -60,6 +60,16 @@ function refetch(client: QueryClient, kinds: Kind[]) {
   return Promise.all(kinds.map((kind) => client.invalidateQueries({ queryKey: [kind] })))
 }
 
+/**
+ * A change that fails loads every list again, without waiting, in case the screen is out of date. It may have failed
+ * because a record was deleted in another tab: the one changed, or one it links to, such as the contact an activity
+ * is logged on. The message about it shows at once, and the screen catches up when the lists arrive: a deleted
+ * record's page says "Not found", its row or card goes, and the pickers stop offering it.
+ */
+function catchUp(client: QueryClient) {
+  void refetch(client, ['organizations', 'contacts', 'deals', 'activities'])
+}
+
 /** Adds a record, or edits the one with the given id. It's finished once the screen shows the change. */
 export function useSave<K extends Kind>(kind: K) {
   const client = useQueryClient()
@@ -69,6 +79,7 @@ export function useSave<K extends Kind>(kind: K) {
         ? api<Saved[K]>('POST', `/${kind}`, values)
         : api<Saved[K]>('PATCH', `/${kind}/${id}`, values),
     onSuccess: () => refetch(client, affectedBySaving[kind]),
+    onError: () => catchUp(client),
   })
 }
 
@@ -81,12 +92,13 @@ export function useDelete(kind: Kind, onDeleted?: () => void) {
       onDeleted?.()
       return refetch(client, affectedByDeleting[kind])
     },
+    onError: () => catchUp(client),
   })
 }
 
 /**
  * Moves a card on the board. Moves are sent one at a time, in the order they were made, so quick ones can't
- * overwrite each other.
+ * overwrite each other. A card whose move fails goes back at once.
  */
 export function useMoveDeal() {
   const client = useQueryClient()
@@ -94,5 +106,6 @@ export function useMoveDeal() {
     scope: { id: 'moves' },
     mutationFn: ({ id, ...place }: Move) => api<SavedDeal>('POST', `/deals/${id}/move`, place),
     onSuccess: () => refetch(client, affectedBySaving.deals),
+    onError: () => catchUp(client),
   })
 }

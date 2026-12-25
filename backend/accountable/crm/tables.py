@@ -34,7 +34,9 @@ def _timestamps() -> tuple[sa.Column, sa.Column]:
 
 
 # sqlite_autoincrement stops a deleted record's id from being used again, so an old link
-# to it says "Not found" and never opens a different record.
+# to it says "Not found" and never opens a different record. The exception is seeding:
+# the sample records are numbered from 1 every time, so that the screens and the tests
+# can rely on them, and a link saved before a seed can open a different record after it.
 
 organizations = sa.Table(
     "organizations",

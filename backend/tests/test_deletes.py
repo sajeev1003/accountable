@@ -77,7 +77,16 @@ def test_deleting_a_record_that_doesnt_exist_says_so(crm, module):
         crm.run(module.delete, 999)
 
 
-def test_a_deleted_records_id_is_never_used_again(crm, records):
-    crm.run(organizations.delete, records.copperline)
+@pytest.mark.parametrize("kind", ["organization", "contact", "deal", "activity"])
+def test_a_deleted_records_id_is_never_used_again(crm, records, kind):
+    """Each list's newest record is deleted, so the next one would take its number if numbers were reused."""
+    newest, module, add_another = {
+        "organization": (records.copperline, organizations, lambda: crm.organization("Alder Valley Schools")),
+        "contact": (records.marcus, contacts, lambda: crm.contact(records.harbor, "Priya Shah")),
+        "deal": (records.solar, deals, lambda: crm.deal(records.harbor, records.dana)),
+        "activity": (records.marcus_note, activities, lambda: crm.note(contact_id=records.dana)),
+    }[kind]
 
-    assert crm.organization("Alder Valley Schools") > records.copperline
+    crm.run(module.delete, newest)
+
+    assert add_another() > newest

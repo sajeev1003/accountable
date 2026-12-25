@@ -33,12 +33,12 @@ Spec 2.1 explains the grouping: `core/` is what any part of the app needs, and `
 | File | Purpose |
 |---|---|
 | `alembic.ini` | Alembic's setup. |
-| `accountable/main.py` | Builds the app from each area's routes, plus `GET /api/health`. On start it runs the migrations, or creates a new database with the sample data. |
+| `accountable/main.py` | Builds the app from each area's routes, plus `GET /api/health`. On start it runs the migrations, or creates a new database with the sample data. It only answers requests sent to `localhost` or `127.0.0.1`, so a web page can't reach it by DNS rebinding (making the browser treat the page's own address as this computer). |
 | `accountable/cli.py` | Seed and empty, with their counts and their question. |
 | `accountable/testing.py` | The reset address, only loaded for tests. |
 | `accountable/migrations/` | One history for the whole database, starting with `0001_initial.py`. |
 | **`accountable/core/`** | |
-| `settings.py` | Database path, ports and the test switch, from environment variables. |
+| `settings.py` | Database path, ports and the test switch, from environment variables. The test switch needs a database path other than `data/accountable.db`, however it's written. |
 | `clock.py` | `now()` and `today()`, in one place so tests can fix the date. |
 | `db.py` | The engine, SQLite's settings, running migrations, and building a new database safely. It's handed the function that fills a new database, so it never imports the sample data. |
 | `errors.py` | The errors a rule can raise, and turning every error into the one shape the forms read. |
@@ -49,21 +49,22 @@ Spec 2.1 explains the grouping: `core/` is what any part of the app needs, and `
 | `organizations.py`, `contacts.py`, `deals.py`, `activities.py` | What can be done with each record: list, add, edit and delete, with its rules. `deals.py` has the stage rules (spec 1.2), the link rules for deals (1.3) and moving cards. `activities.py` also writes the automatic entries. |
 | `routes.py` | The CRM's API addresses, a few lines each. Every change opens one transaction, calls a function above, and commits before it replies, so the refetch that follows always sees it. |
 | `sample_data.py` | The normal and large sample sets (spec 1.7). |
-| **`tests/`** | `conftest.py` and the test files listed in Proof. |
+| **`tests/`** | `conftest.py`, which gives every test a database of its own, and the test files listed in Proof. |
 
 ### `frontend/`
 
 | File | Purpose |
 |---|---|
-| `package.json`, `vite.config.ts`, `tsconfig.json`, `components.json`, `index.html`, `public/favicon.svg` | Setup. Vite listens on 127.0.0.1 and passes `/api` to the backend. |
+| `package.json`, `vite.config.ts`, `tsconfig.json`, `components.json`, `index.html`, `public/favicon.svg` | Setup. Vite listens on 127.0.0.1 and passes `/api` to the backend, keeping the name the request was sent to, so the backend's own check of it applies. |
 | `src/main.tsx`, `src/app/` | `App.tsx`, `routes.tsx`, `Shell.tsx` (the rail), `NotFound.tsx`, `ErrorState.tsx`. |
+| `src/testSetup.ts` | What the component tests need and jsdom doesn't have. |
 | `src/styles/index.css` | Tailwind, the three fonts, and every colour, tint and radius in spec 2.5 as tokens. `contrast.test.ts` sits beside it. |
 | `src/components/ui/` | shadcn/ui components, Radix version, restyled with our tokens. |
-| `src/components/` | General building blocks: `DataTable`, `RecordDialog`, `DeleteDialog`, `RecordPicker`, `DateField`, `PageHeader`. |
-| `src/lib/` | General helpers: `api.ts` (calls the backend and reads its errors), `dates.ts`, `format.ts`, `search.ts`, and `utils.ts`, which shadcn/ui needs. |
+| `src/components/` | General building blocks: `DataTable`, `RecordDialog`, `DeleteDialog`, `RecordPicker`, `DateField`, `PageHeader`, and `RecordActions`, whose `RecordPage` keeps a record page's dialog open when the record is deleted elsewhere. |
+| `src/lib/` | General helpers: `api.ts` (calls the backend and reads its errors), `dates.ts`, `format.ts`, `search.ts` (with `folded`, which compares text the way Python's casefold does), `focus.ts` (where the focus goes when a dialog closes), and `utils.ts`, which shadcn/ui needs. For tests: `testLanguage.ts` sets the computer's language to Turkish, and `sameNames.json` holds names that count as the same, which the frontend's and the backend's tests both check. |
 | **`src/crm/`** | |
 | `types.ts`, `queries.ts` | The four records, and loading, saving and refetching them. |
-| `logic/` | Pure functions, each with a `*.test.ts` beside it: `stages.ts` (order, usual probabilities, open and late), `metrics.ts`, `funnel.ts`, `followUps.ts`, `timelines.ts`, `board.ts`, `schemas.ts` (form rules), `messages.ts`. |
+| `logic/` | Pure functions, each with a `*.test.ts` beside it: `stages.ts` (order, usual probabilities, open and late), `metrics.ts`, `funnel.ts`, `followUps.ts`, `timelines.ts`, `board.ts`, `schemas.ts` (form rules), `messages.ts`, `records.ts` (putting the lists together, names and order) and `rows.ts` (each table's rows). Also `changes.ts`, which keeps an edit to the fields that changed, and `testData.ts`, short ways to make records for the unit tests. |
 | `components/` | Used by more than one page: `StageBadge`, `StatusBadge`, `LateBadge`, `Timeline`, `LogActivity`, `ActivityForm`, `DealForm`. |
 | `pages/dashboard/` | One file per panel. |
 | `pages/organizations/`, `pages/contacts/`, `pages/deals/` | A table and a record page each, with `OrganizationForm`, `ContactForm` and the deal page's `StageBar`. |
@@ -71,7 +72,7 @@ Spec 2.1 explains the grouping: `core/` is what any part of the app needs, and `
 
 ### `e2e/`
 
-`playwright.config.ts`, `fixtures.ts` (resets the data, and fails a test on any console error or warning), `helpers.ts` (dragging, filling in forms), and the test files listed in Proof.
+`playwright.config.ts`, `ports.ts` (the test ports, for the config and the tests), `fixtures.ts` (resets the data, and fails a test on any console error or warning), `helpers.ts` (dragging, filling in forms), `tsconfig.json`, and the test files listed in Proof.
 
 ## Order of work
 
@@ -232,7 +233,7 @@ Highest first.
 |---|---|
 | **Dragging is slow or awkward with 500 deals.** Every card listens to the drag, and Won can hold hundreds. | Try the large data set at the start of phase 6. Keep cards from redrawing unless they change. If it's still slow, draw only the visible cards in long columns with TanStack Virtual, which the spec allows. |
 | **A later migration deletes real data.** SQLite changes a table by copying and dropping it. With foreign keys on, dropping `deals` also deletes every deal's activities. A quick test confirmed this. | Run migrations with foreign keys off, each inside a transaction, then check the links before turning them back on. A test rebuilds `deals` in a filled database and counts every row. |
-| **Quick moves overwrite each other.** A refetch after the first move can undo the second on screen. | Save moves one at a time, cancel refetches when a move starts, and refetch only after the last one. If a save fails, go back to the saved copy, then refetch. |
+| **Quick moves overwrite each other.** A refetch after the first move can undo the second on screen. | Save moves one at a time, in order. Keep the moves not yet saved, and draw the board as the loaded deals with those moves made again on top, so a refetch at any moment can't undo one. Refetch after each move is saved. If a save fails, drop that move, which puts its card back, then refetch in case the board was out of date. |
 | **Dates land on the wrong day or month.** JavaScript reads `2026-12-01` as UTC, which is November 30 in the US. | All date reading goes through `dates.ts`. Date and time values always carry their UTC mark. The date tests run in three time zones: Los Angeles, UTC and Kolkata. |
 | **The app freezes without internet.** TanStack Query holds back requests when the browser says it's offline, even to this computer. | Set its network mode to "always". The offline test covers it. |
 | **Libraries newer than the agent knows.** Several have had major releases, including TanStack Table 9, React Router 8, TypeScript 7, Vitest 5 and React Day Picker 10. | Read the installed version's own types and docs before using it. Commit the lock files. |
@@ -251,7 +252,7 @@ Highest first.
 | File | Proves |
 |---|---|
 | `contrast.test.ts` | Every text and background pair in spec 2.5 reaches 4.5:1, or 3:1 for large text, using the colours in `index.css`. |
-| `dates.test.ts` | Reading dates, grouping by month and counting days between dates are right in all three time zones and across a year end. |
+| `dates.test.ts` | Reading dates, grouping by month and counting days between dates are right in all three time zones and across a year end. How long ago something was, with commas in a count. |
 | `stages.test.ts` | Which stages are open, and each one's usual probability. Late means before today, not today, and only for open deals. |
 | `format.test.ts` | `$48,500`, `$21k`, `$2.2M`, and that $999,999 doesn't show as `$1000k`. Dates show as Mar 12, 2026. |
 | `metrics.test.ts` | Revenue and deals won by month, with a win counted in its month. Open pipeline, expected revenue, and win rate, including with no closed deals. |
@@ -259,11 +260,17 @@ Highest first.
 | `funnel.test.ts` | Reach, share carried on and value lost. Covers a deal lost from Proposal, one lost with no entries, one reopened, one moved from Won to Lost, and an empty database. |
 | `board.test.ts` | Order and totals before and after a move: up, down, to another column, to an empty column and to the end. Probability and close date after a move to Won, to Lost and back to open. |
 | `timelines.test.ts` | A contact's timeline includes their deals' entries, and an organization's includes everything on its contacts and deals, with nothing twice. Newest first, ties by when saved. They follow the current links. A contact's last activity is the newest of these, deals included. The 6 newest entries of any kind. |
-| `search.test.ts` | Matches any text column, ignoring case, including linked names. |
-| `schemas.test.ts` | Required fields, email format, value from 0 to 100,000,000, whole dollars only, 2,000-character descriptions, duplicate organization names. |
-| `messages.test.ts` | Move messages and delete warnings, with one, several and no linked records. The follow-up line's four wordings, and the greeting by time of day. |
+| `search.test.ts` | Matches any text column, ignoring case, including linked names. An accent typed as a separate mark finds the letter that has it, and the other way round. Case is compared the way the backend compares it, so "strasse" finds "Straße", the same on a computer set to Turkish. It counts the names in `sameNames.json` as the same, and no others. |
+| `schemas.test.ts` | Required fields, email format, value from 0 to 100,000,000, whole dollars only, 2,000-character descriptions, duplicate organization names compared the way the backend compares them, whatever the computer's language. |
+| `messages.test.ts` | Move messages and delete warnings, with one, several and no linked records. The follow-up line's four wordings, with commas in both counts. A card's place on the board, for screen readers. The greeting by time of day. |
 | `DealForm.test.tsx` | Changing the stage updates the probability, which can then be changed by hand. Won and Lost lock it. Contacts are limited to the chosen organization, and the picker is disabled until there is one. The default close date is 30 days out, or today at Won or Lost, and one set by hand is kept. |
-| `DataTable.test.tsx` | Sorting both ways, paging, the "1–25 of 312" footer, and search going back to page 1. |
+| `DataTable.test.tsx` | Sorting both ways, paging, the "1–25 of 312" footer, and search going back to page 1. A page left empty by a delete moves back without ever being drawn empty. |
+| `records.test.ts` | A linked record's name, or nothing when the link is blank. Names in order whatever their case or accents. A record's open deals first, soonest to close, then its closed ones, newest first. |
+| `rows.test.ts` | An organization's row counts its contacts and open deals. A contact's has their organization and their timeline's newest date, deals included. A deal's has its links' names and its expected revenue. |
+| `focus.test.tsx` | Closing a dialog gives the focus back to the button that opened it, or to the one that took its place, or else to the first control nearby. |
+| `RecordDialog.test.tsx` | A failed save shows each message under its field, and a message about a field that isn't on the form in the backend's words, above the buttons. With no answer, it says why. |
+| `queries.test.tsx` | A change of any kind that fails loads all four lists again, so the screen shows how things are. |
+| `DashboardPage.test.tsx` | Every count on the dashboard, and in what a screen reader hears, is written with commas. The flow band says there are no deals yet only when there are none. With only deals closed over 12 months ago, it and both charts say what they leave out. |
 
 ### Backend unit tests (pytest)
 
@@ -272,12 +279,14 @@ Highest first.
 | `test_stage_rules.py` | Every stage's usual probability. A hand-set one kept until the stage changes. The stage change entry. Close date becomes today on Won and Lost and is kept on reopening. The contact becomes a customer, gets one entry, and stays one on reopening. Nothing happens with no main contact. A deal added at Won makes a customer and has no stage change entry. If any part fails, nothing is saved. |
 | `test_moves.py` | Renumbering within and between columns, first, last and past the end. No entry for a move within a column. New deals and form changes go to the top. |
 | `test_links.py` | Links required on add. A value can't be cleared, and a blank can stay blank. The contact must work at the deal's organization, checked only when either one changes. The contact can't be changed while the organization is None, but the deal can still be saved. |
-| `test_deletes.py` | What's kept, set to None and removed, for each kind of record. |
-| `test_activities.py` | Only note, call and email can be logged. Exactly one of contact and deal. Automatic entries return 409 on edit and delete. Follow-ups marked done and not done. |
-| `test_validation.py` | Organization names unique whatever the case, accents included. Value limits, email, and the error shape. `https://` added to a website that has none, and other kinds of address refused. Defaults for a new contact and a new deal. 404 for a missing record of each kind. |
-| `test_migrations.py` | A new database reaches the latest tables. Migrations match the table definitions, including checks and delete rules, which Alembic's own comparison can miss. Rebuilding `deals` in a filled database keeps every row. A failed migration changes nothing. |
+| `test_deletes.py` | What's kept, set to None and removed, for each kind of record. A deleted record's number is never used again. |
+| `test_activities.py` | Only note, call and email can be logged. Exactly one of contact and deal. Automatic entries return 409 on edit and delete. Follow-ups marked done and not done. Done is only kept with a follow-up date, when logged as when edited. |
+| `test_validation.py` | Organization names unique whatever the case, accents included, counting the names in `sameNames.json` as the same, as the browser does. Value limits, email, and the error shape. `https://` added to a website that has none, and other kinds of address refused. Defaults for a new contact and a new deal. 404 for a missing record of each kind. |
+| `test_migrations.py` | A new database reaches the latest tables. Migrations match the table definitions, including checks and delete rules, which Alembic's own comparison can miss. Rebuilding `deals` in a filled database keeps every row. A failed migration changes nothing, and one that breaks links says how many. |
 | `test_sample_data.py` | Every rule in spec 1.7 and the sample business's range of deal values, for both sizes, on each of the dates listed in Risks. The same day gives the same data. |
-| `test_start_and_cli.py` | A new database gets sample data. An emptied one stays empty, and changes are kept, after a restart. An interrupted first start recovers. Seed and empty bring an older database up to date first. They show counts and act only on "yes", and "no" never creates a file. The reset address doesn't exist outside tests. |
+| `test_start_and_cli.py` | A new database gets sample data. An emptied one stays empty, and changes are kept, after a restart. An interrupted first start recovers. Seed and empty bring an older database up to date first. They show counts and act only on "yes", and "no" never creates a file. Seed and reset number the sample records from 1, and a record added afterwards never takes a number used before. The reset address doesn't exist outside tests, and the test switch refuses to start without a database of its own, however the real one's path is written. No backend test can reach the real database. |
+| `test_security.py` | Every address answers only requests sent to `localhost` or `127.0.0.1`. A change sent as a form or as plain text, the way any web page can send one without asking the browser first, is refused, and the same change sent as JSON is saved. No other site is allowed to read the answers. |
+| `test_plan.py` | Proof, in this plan, names every test file, and every file it names is there. The plan names every test helper too. |
 
 ### End-to-end tests (Playwright Test, installed Chrome)
 
@@ -290,12 +299,14 @@ Tests run one at a time, because they share a database. Each one fails on any co
 | `organizations.spec.ts`, `contacts.spec.ts`, `deals.spec.ts` | 2, 3 | Add, search, sort, page, edit and delete, each still there after a reload. Required links. The delete dialog's counts, and None on linked records afterwards. The status filter and its counts. Industry suggestions. A website typed without `https://` works as a link. A failed save keeps the form open with what was typed, and a failed delete keeps the record. |
 | `records.spec.ts` | 3, 5 | Linked records on each page. Deal entries on the contact's and organization's timelines, naming the deal and linking to it. The contact table's last activity matches the top of the contact's timeline. Deleting from a record's page goes back to its table. A missing record shows Not found. |
 | `activities.spec.ts` | 5 | Logging with a follow-up on a contact and on a deal, newest first. Editing, and deleting after being asked. Stage changes have no Edit or Delete. Marking a follow-up done takes it off the dashboard, and if saving fails, the checkbox goes back and a message says so. |
-| `pipeline.spec.ts` | 4 | Drag to another column: stage, probability and totals change at once, and the deals table agrees. Drag within a column. Both survive a reload. Drag to Won: close date, customer and message. Reopening keeps the customer. Add in a column. Late badges. Moving by keyboard. Two quick moves both stick. A failed save puts the card back. A long column scrolls. |
+| `pipeline.spec.ts` | 4 | Drag to another column: stage, probability and totals change at once, and the deals table agrees. Drag within a column. Both survive a reload. Drag to Won: close date, customer and message. Reopening keeps the customer. Add in a column. Late badges. Moving by keyboard. Two quick moves both stick. A failed save puts the card back, and one that failed because the deal has gone brings the board up to date. A long column scrolls. |
 | `dashboard.spec.ts` | 6 | Every figure matches one worked out separately from the API's data. Figures change after a win and after a new follow-up. The follow-ups panel shows 3 overdue, 2 due today and 1 upcoming, and "10 more follow-ups" opens the whole list. |
 | `keyboard.spec.ts` | 2, 4, 5 | With the keyboard alone: add, edit and delete a record, use each table, log an activity and change a stage. Focus can be seen at every step. Moving a card is in `pipeline.spec.ts`. |
 | `offline.spec.ts` | 1 | With everything outside this computer blocked and the browser reporting no connection, every screen works in the brand's fonts, and a move is saved. |
 | `speed.spec.ts` | 8 | With the large set, each screen shows its data within 1 second, and search, sort, paging and the filter within 200 milliseconds. The test reports the real times and fails at twice the budget, to allow for test timing. |
 | `questions.spec.ts` | 9 | Each of the five questions is answered within two clicks of the dashboard. |
+| `elsewhere.spec.ts` | 2, 5 | With a record deleted in another tab: editing, deleting, ticking a follow-up or logging an activity on it says why, keeps what was typed, and its page then says Not found. Its row, timeline entry or picker option goes. A dialog left open stays open while the screen catches up. |
+| `security.spec.ts` | 1 | Both running servers answer only requests sent to this computer's own names. |
 
 ### Checked by people
 

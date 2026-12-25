@@ -131,7 +131,8 @@ export function DataTable<Item extends Row>({
 
   const found = table.getFilteredRowModel().rows.length
   const lastPage = Math.max(0, Math.ceil(found / PAGE_SIZE) - 1)
-  // Deleting the only row on the last page leaves that page empty.
+  // Deleting the only row on the last page leaves that page empty. Setting state while drawing is React's own way to
+  // put that right: it draws again at once, before anything is shown, where an effect would show the empty page first.
   if (page > lastPage) setPage(lastPage)
 
   function openRow(event: MouseEvent<HTMLTableRowElement>, row: Item) {

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { createColumnHelper } from '@tanstack/react-table'
 import { render, screen, within } from '@testing-library/react'
+import { Profiler } from 'react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router'
 import { describe, expect, test, vi } from 'vitest'
@@ -43,9 +44,12 @@ function Address() {
 function show(rows: Fruit[], filter?: TableFilter<Fruit>) {
   const onEdit = vi.fn()
   const onDelete = vi.fn()
+  /** How many rows were on screen each time the table was drawn. */
+  const drawn: number[] = []
   const table = (fruit: Fruit[]) => (
     <MemoryRouter>
-      <DataTable
+      <Profiler id="table" onRender={() => drawn.push(document.querySelectorAll('tbody tr').length)}>
+        <DataTable
         label="Fruit"
         rows={fruit}
         columns={columns}
@@ -55,12 +59,13 @@ function show(rows: Fruit[], filter?: TableFilter<Fruit>) {
         emptyMessage="No fruit yet. Add some."
         onEdit={onEdit}
         onDelete={onDelete}
-      />
+        />
+      </Profiler>
       <Address />
     </MemoryRouter>
   )
   const { rerender } = render(table(rows))
-  return { user: userEvent.setup(), onEdit, onDelete, change: (next: Fruit[]) => rerender(table(next)) }
+  return { user: userEvent.setup(), onEdit, onDelete, drawn, change: (next: Fruit[]) => rerender(table(next)) }
 }
 
 const names = () =>
@@ -150,6 +155,24 @@ describe('paging', () => {
     expect(footer()).toBe('51–51 of 51')
     change(many.slice(0, 50))
     expect(footer()).toBe('26–50 of 50')
+  })
+
+  test('moves back from a page that has gone without ever drawing it empty, even for a moment', async () => {
+    const { user, change, drawn } = show(many.slice(0, 51))
+    await user.click(screen.getByRole('button', { name: 'Next page' }))
+    await user.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(footer()).toBe('51–51 of 51')
+
+    drawn.length = 0
+    change(many.slice(0, 50))
+    expect(footer()).toBe('26–50 of 50')
+    expect(drawn).toEqual([25])
+
+    // Or when only a few records are left, from any page.
+    drawn.length = 0
+    change(many.slice(0, 10))
+    expect(footer()).toBe('1–10 of 10')
+    expect(drawn).toEqual([10])
   })
 })
 

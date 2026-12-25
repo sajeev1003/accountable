@@ -51,15 +51,15 @@ export function OrganizationForm({ organization, onClose }: { organization?: Org
       }}
     >
       <Field label="Name" error={errors.name?.message} className="col-span-2">
-        {(control) => <Input {...control} {...register('name')} autoComplete="off" />}
+        {(props) => <Input {...props} {...register('name')} autoComplete="off" />}
       </Field>
       <Field label="Website" optional error={errors.website?.message}>
-        {(control) => <Input {...control} {...register('website')} autoComplete="off" />}
+        {(props) => <Input {...props} {...register('website')} autoComplete="off" />}
       </Field>
       <Field label="Industry" optional error={errors.industry?.message}>
-        {(control) => (
+        {(props) => (
           <>
-            <Input {...control} {...register('industry')} list={industriesId} autoComplete="off" />
+            <Input {...props} {...register('industry')} list={industriesId} autoComplete="off" />
             <datalist id={industriesId}>
               {industries.map((industry) => (
                 <option key={industry} value={industry} />
@@ -69,7 +69,7 @@ export function OrganizationForm({ organization, onClose }: { organization?: Org
         )}
       </Field>
       <Field label="Notes" optional error={errors.notes?.message} className="col-span-2">
-        {(control) => <Textarea {...control} {...register('notes')} rows={4} />}
+        {(props) => <Textarea {...props} {...register('notes')} rows={4} />}
       </Field>
     </RecordDialog>
   )

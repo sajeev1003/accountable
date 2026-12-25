@@ -24,10 +24,17 @@ export function FlowBand() {
       note="Open deals, and deals won or lost in the last 12 months. Between stages: the share that carried on, and the value lost there."
       className="pb-6"
     >
-      {stages[0]!.reached.count === 0 ? (
+      {crm.deals.length === 0 ? (
         <EmptyState message="No deals yet. Add an organization and a contact, then start a deal with them.">
           <Link to="/organizations" className="font-medium text-info-text hover:underline">
             Go to organizations
+          </Link>
+        </EmptyState>
+      ) : stages[0]!.reached.count === 0 ? (
+        // There are deals, but they all closed more than 12 months ago.
+        <EmptyState message="No open deals, and none won or lost in the last 12 months. Start a new deal on the pipeline.">
+          <Link to="/pipeline" className="font-medium text-info-text hover:underline">
+            Go to the pipeline
           </Link>
         </EmptyState>
       ) : (

@@ -59,15 +59,23 @@ export function RecordDialog<Typed extends FieldValues, Values>({
   )
 }
 
-/** Puts each message under its field, and anything else above the buttons. */
+/**
+ * Puts each message under its field, and anything else above the buttons. That includes a message about something
+ * that isn't on the form, such as the contact an activity is logged on, in the backend's own words.
+ */
 export function showProblem<Typed extends FieldValues, Values>(
   form: UseFormReturn<Typed, unknown, Values>,
   error: unknown,
 ) {
   if (!(error instanceof ApiError)) throw error
-  const known = Object.entries(error.fields).filter(([field]) => field in form.getValues())
-  known.forEach(([field, message], index) =>
+  const values = form.getValues()
+  const fields = Object.entries(error.fields)
+  const onTheForm = fields.filter(([field]) => field in values)
+  onTheForm.forEach(([field, message], index) =>
     form.setError(field as Path<Typed>, { message }, { shouldFocus: index === 0 }),
   )
-  if (known.length === 0) form.setError('root', { message: `Not saved. ${error.message}` })
+  const elsewhere = fields.filter(([field]) => !(field in values)).map(([, message]) => `${message}.`)
+  if (onTheForm.length === 0 || elsewhere.length > 0) {
+    form.setError('root', { message: `Not saved. ${elsewhere.length > 0 ? elsewhere.join(' ') : error.message}` })
+  }
 }

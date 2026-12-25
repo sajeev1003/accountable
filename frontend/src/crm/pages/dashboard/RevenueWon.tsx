@@ -4,7 +4,7 @@ import { Panel } from '@/components/Panel'
 import type { MonthResult } from '@/crm/logic/metrics'
 import { axisText, ChartArea, ChartTable, ChartTip, MonthTick } from '@/crm/pages/dashboard/chart'
 import { formatMonth } from '@/lib/dates'
-import { count, money, moneyShort } from '@/lib/format'
+import { count, money, moneyShort, number } from '@/lib/format'
 
 /** The value won in each of the last 12 months, as a line. */
 export function RevenueWon({ months }: { months: MonthResult[] }) {
@@ -76,7 +76,7 @@ export function RevenueWon({ months }: { months: MonthResult[] }) {
           <ChartTable
             caption="Revenue won by month"
             headings={['Month', 'Won', 'Deals']}
-            rows={months.map(({ month, won }) => [formatMonth(month, 'full'), money(won.value), String(won.count)])}
+            rows={months.map(({ month, won }) => [formatMonth(month, 'full'), money(won.value), number(won.count)])}
           />
         </>
       )}

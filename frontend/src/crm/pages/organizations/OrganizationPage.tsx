@@ -1,10 +1,10 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Fact, Facts } from '@/components/Facts'
 import { None } from '@/components/None'
 import { PageHeader } from '@/components/PageHeader'
 import { Panel } from '@/components/Panel'
-import { RecordActions } from '@/components/RecordActions'
+import { RecordActions, RecordPage, useRecordDialog } from '@/components/RecordActions'
 import { StatusBadge } from '@/crm/components/badges'
 import { DealList } from '@/crm/components/DealList'
 import { Timeline } from '@/crm/components/Timeline'
@@ -22,17 +22,28 @@ export function OrganizationPage({ notFound }: { notFound: ReactNode }) {
   const navigate = useNavigate()
   const id = Number(useParams().id)
   const organization = crm.organizationById.get(id)
-  const [dialog, setDialog] = useState<'edit' | 'delete'>()
+  const dialog = useRecordDialog(organization)
 
   const contacts = useMemo(() => crm.contacts.filter((contact) => contact.organization_id === id).sort(byName), [crm, id])
   const deals = useMemo(() => crm.deals.filter((deal) => deal.organization_id === id), [crm, id])
   const timeline = useMemo(() => organizationTimeline(crm, id), [crm, id])
 
-  if (!organization) return notFound
+  const dialogs =
+    dialog.shown &&
+    (dialog.shown.action === 'edit' ? (
+      <OrganizationForm organization={dialog.shown.record} onClose={dialog.close} />
+    ) : (
+      <DeleteOrganization
+        organization={dialog.shown.record}
+        onDeleted={() => navigate('/organizations')}
+        onClose={dialog.close}
+      />
+    ))
+  if (!organization) return <RecordPage dialogs={dialogs}>{notFound}</RecordPage>
   return (
-    <>
+    <RecordPage dialogs={dialogs}>
       <PageHeader title={organization.name}>
-        <RecordActions onEdit={() => setDialog('edit')} onDelete={() => setDialog('delete')} />
+        <RecordActions onAction={dialog.open} />
       </PageHeader>
 
       <div className="mb-5 grid gap-4 rounded-panel bg-panel px-6 py-5">
@@ -93,15 +104,6 @@ export function OrganizationPage({ notFound }: { notFound: ReactNode }) {
           </Panel>
         </div>
       </div>
-
-      {dialog === 'edit' && <OrganizationForm organization={organization} onClose={() => setDialog(undefined)} />}
-      {dialog === 'delete' && (
-        <DeleteOrganization
-          organization={organization}
-          onDeleted={() => navigate('/organizations')}
-          onClose={() => setDialog(undefined)}
-        />
-      )}
-    </>
+    </RecordPage>
   )
 }

@@ -7,6 +7,7 @@
  */
 import { useEffect, useState } from 'react'
 import { addDays as addDaysToDate, addMonths, differenceInCalendarDays, differenceInMonths, format, parseISO } from 'date-fns'
+import { number } from './format'
 
 export function readDay(day: string): Date {
   return parseISO(day)
@@ -82,7 +83,7 @@ export function formatAgo(moment: string, now: Date): string {
 }
 
 function ago(count: number, unit: string): string {
-  return `${count} ${unit}${count === 1 ? '' : 's'} ago`
+  return `${number(count)} ${unit}${count === 1 ? '' : 's'} ago`
 }
 
 /** Splits a moment into what a date field and a time field show. */

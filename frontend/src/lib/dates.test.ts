@@ -94,6 +94,7 @@ describe.each([
     expect(at('2026-11-10', '09:00')).toBe('1 month ago')
     expect(at('2026-06-10', '09:00')).toBe('6 months ago')
     expect(at('2025-06-10', '09:00')).toBe('1 year ago')
+    expect(at('1026-06-10', '09:00')).toBe('1,000 years ago')
     expect(at('2026-12-20', '09:00')).toBe('Dec 20, 2026')
   })
 

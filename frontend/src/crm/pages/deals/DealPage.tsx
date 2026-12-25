@@ -1,10 +1,10 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Fact, Facts } from '@/components/Facts'
 import { None } from '@/components/None'
 import { PageHeader } from '@/components/PageHeader'
 import { Panel } from '@/components/Panel'
-import { RecordActions } from '@/components/RecordActions'
+import { RecordActions, RecordPage, useRecordDialog } from '@/components/RecordActions'
 import { CloseDate } from '@/crm/components/CloseDate'
 import { DealForm } from '@/crm/components/DealForm'
 import { LogActivity } from '@/crm/components/LogActivity'
@@ -24,16 +24,23 @@ export function DealPage({ notFound }: { notFound: ReactNode }) {
   const navigate = useNavigate()
   const id = Number(useParams().id)
   const deal = crm.dealById.get(id)
-  const [dialog, setDialog] = useState<'edit' | 'delete'>()
+  const dialog = useRecordDialog(deal)
   const timeline = useMemo(() => dealTimeline(crm, id), [crm, id])
 
-  if (!deal) return notFound
+  const dialogs =
+    dialog.shown &&
+    (dialog.shown.action === 'edit' ? (
+      <DealForm deal={dialog.shown.record} onClose={dialog.close} />
+    ) : (
+      <DeleteDeal deal={dialog.shown.record} onDeleted={() => navigate('/deals')} onClose={dialog.close} />
+    ))
+  if (!deal) return <RecordPage dialogs={dialogs}>{notFound}</RecordPage>
   const organization = nameOf(crm.organizationById, deal.organization_id)
   const contact = nameOf(crm.contactById, deal.contact_id)
   return (
-    <>
+    <RecordPage dialogs={dialogs}>
       <PageHeader title={deal.name}>
-        <RecordActions onEdit={() => setDialog('edit')} onDelete={() => setDialog('delete')} />
+        <RecordActions onAction={dialog.open} />
       </PageHeader>
 
       <div className="mb-5 grid gap-5 rounded-panel bg-panel px-6 py-5">
@@ -84,11 +91,6 @@ export function DealPage({ notFound }: { notFound: ReactNode }) {
           />
         </Panel>
       </div>
-
-      {dialog === 'edit' && <DealForm deal={deal} onClose={() => setDialog(undefined)} />}
-      {dialog === 'delete' && (
-        <DeleteDeal deal={deal} onDeleted={() => navigate('/deals')} onClose={() => setDialog(undefined)} />
-      )}
-    </>
+    </RecordPage>
   )
 }

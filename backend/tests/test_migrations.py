@@ -116,6 +116,26 @@ raise RuntimeError("Something went wrong")
     assert foreign_keys_are_on(filled)
 
 
+@pytest.mark.parametrize(("broken", "message"), [(1, "broke 1 link between"), (1234, "broke 1,234 links between")])
+def test_the_message_about_broken_links_says_how_many(broken, message):
+    tables = sa.MetaData()
+    sa.Table("parents", tables, sa.Column("id", sa.Integer, primary_key=True))
+    children = sa.Table(
+        "children",
+        tables,
+        sa.Column("id", sa.Integer, primary_key=True),
+        sa.Column("parent_id", sa.ForeignKey("parents.id")),
+    )
+    engine = sa.create_engine("sqlite://")
+    tables.create_all(engine)
+    with engine.connect() as connection:
+        # SQLite leaves foreign keys off unless they're turned on, as they are during a migration.
+        connection.execute(children.insert(), [{"parent_id": 1}] * broken)
+
+        with pytest.raises(RuntimeError, match=message):
+            db.check_links(connection)
+
+
 def test_a_migration_that_breaks_links_is_undone(filled, add_migration):
     before, current = rows(filled), version(filled)
     add_migration('op.execute(sa.text("DELETE FROM organizations"))')

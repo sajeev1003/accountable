@@ -1,5 +1,6 @@
 """What can be done with activities, and the entries Accountable writes by itself."""
 
+from datetime import date
 from typing import Any
 
 import sqlalchemy as sa
@@ -24,15 +25,14 @@ def get(connection: sa.Connection, activity_id: int) -> dict[str, Any]:
 def log(connection: sa.Connection, values: dict[str, Any]) -> dict[str, Any]:
     """Logs a note, call or email on a contact or a deal. It happened now, unless a time is given."""
     _check_link(connection, values.get("contact_id"), values.get("deal_id"))
+    values = _done_only_with_a_date(values, values.get("follow_up_date"))
     return _insert(connection, **{"occurred_at": clock.now(), **values})
 
 
 def edit(connection: sa.Connection, activity_id: int, changes: dict[str, Any]) -> dict[str, Any]:
     activity = get(connection, activity_id)
     _check_not_automatic(activity, "edited")
-    if changes.get("follow_up_date", activity["follow_up_date"]) is None:
-        # Done only means something with a follow-up date, so a date added later starts as not done.
-        changes = {**changes, "done": False}
+    changes = _done_only_with_a_date(changes, changes.get("follow_up_date", activity["follow_up_date"]))
     connection.execute(
         activities.update().where(activities.c.id == activity_id).values(**changes, updated_at=clock.now())
     )
@@ -80,6 +80,11 @@ def _insert(connection: sa.Connection, **values: Any) -> dict[str, Any]:
         activities.insert().values(**{"done": False, "created_at": now, "updated_at": now, **values})
     )
     return get(connection, result.inserted_primary_key.id)
+
+
+def _done_only_with_a_date(values: dict[str, Any], follow_up_date: date | None) -> dict[str, Any]:
+    """Done only means something with a follow-up date, so a date added later starts as not done."""
+    return values if follow_up_date is not None else {**values, "done": False}
 
 
 def _check_not_automatic(activity: dict[str, Any], action: str) -> None:

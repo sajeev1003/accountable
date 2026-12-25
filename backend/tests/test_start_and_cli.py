@@ -1,4 +1,5 @@
 import builtins
+import os
 
 import pytest
 import sqlalchemy as sa
@@ -6,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from accountable import cli
 from accountable.core import db
-from accountable.core.settings import Settings, load_settings
+from accountable.core.settings import DEFAULT_DB_PATH, REPO_ROOT, Settings, load_settings
 from accountable.crm import organizations, sample_data
 from accountable.main import create_app
 
@@ -26,16 +27,15 @@ def start(db_path):
         stop()
         app = create_app(Settings(db_path=db_path, **settings))
         running.append(app)
-        return TestClient(app)
+        return TestClient(app, base_url="http://localhost")
 
     yield start
     stop()
 
 
 @pytest.fixture
-def run(monkeypatch, capsys, db_path):
-    """Runs a command the way npm does, types an answer, and returns what it printed."""
-    monkeypatch.setenv("ACCOUNTABLE_DB_PATH", str(db_path))
+def run(monkeypatch, capsys):
+    """Runs a command the way npm does, on the test's own database, types an answer, and returns what it printed."""
 
     def run(*arguments: str, answer: str | type[BaseException]) -> str:
         def type_answer(question: str) -> str:
@@ -179,6 +179,68 @@ def test_seed_and_empty_bring_an_older_database_up_to_date_first(engine, crm, ru
     assert len(crm.run(organizations.list_all)) == 1
 
 
+def add_one_of_each(client: TestClient) -> dict[str, int]:
+    """Adds a record of each kind through the API, and gives their ids."""
+
+    def add(kind: str, values: dict) -> int:
+        response = client.post(f"/api/{kind}", json=values)
+        assert response.status_code == 201, response.text
+        return response.json()["id"]
+
+    organization = add("organizations", {"name": "Tidewater Canoes"})
+    contact = add("contacts", {"name": "Ines Duarte", "organization_id": organization})
+    deal = {"name": "Canoe racks", "value": 1200, "stage": "new", "organization_id": organization, "contact_id": contact}
+    return {
+        "organizations": organization,
+        "contacts": contact,
+        "deals": add("deals", deal),
+        "activities": add("activities", {"type": "note", "description": "Asked about racks", "contact_id": contact}),
+    }
+
+
+def ids(client: TestClient, kind: str) -> list[int]:
+    return sorted(record["id"] for record in client.get(f"/api/{kind}").json())
+
+
+@pytest.fixture
+def replace_everything(start, run):
+    """Starts Accountable, and gives a way to replace all its data: seed, empty, or the end-to-end tests' reset."""
+    client = start(testing=True)
+
+    def replace(how: str) -> None:
+        if how == "test reset":
+            assert client.post("/api/test/reset", json={"data": "sample"}).status_code == 200
+        else:
+            run(how, answer="yes")
+
+    return client, replace
+
+
+@pytest.mark.parametrize("how", ["seed", "test reset"])
+def test_the_sample_records_are_numbered_from_1_every_time(replace_everything, how):
+    """The end-to-end tests open sample records by their number, such as /deals/50, after each reset."""
+    client, replace = replace_everything
+    add_one_of_each(client)
+
+    replace(how)
+
+    for kind in ("organizations", "contacts", "deals", "activities"):
+        numbers = ids(client, kind)
+        assert numbers == list(range(1, len(numbers) + 1)), kind
+
+
+@pytest.mark.parametrize("how", ["seed", "empty", "test reset"])
+def test_a_record_added_after_replacing_everything_never_takes_the_number_of_one_from_before(replace_everything, how):
+    """So a link saved before then says "Not found", and doesn't open a record added since."""
+    client, replace = replace_everything
+    before = add_one_of_each(client)
+
+    replace(how)
+
+    after = add_one_of_each(client)
+    assert {kind: after[kind] > before[kind] for kind in before} == dict.fromkeys(before, True)
+
+
 def test_the_reset_address_only_exists_for_tests(start):
     assert start().post("/api/test/reset", json={"data": "empty"}).status_code == 404
 
@@ -196,4 +258,38 @@ def test_testing_needs_a_database_of_its_own(monkeypatch, db_path):
         load_settings()
 
     monkeypatch.setenv("ACCOUNTABLE_DB_PATH", str(db_path))
+    assert load_settings().db_path == db_path
+
+
+def test_testing_refuses_the_real_database_however_its_path_is_written(monkeypatch):
+    monkeypatch.setenv("ACCOUNTABLE_TESTING", "1")
+    monkeypatch.chdir(REPO_ROOT)
+    spellings = [
+        str(DEFAULT_DB_PATH),
+        str(REPO_ROOT / "data" / ".." / "data" / "accountable.db"),
+        "data/accountable.db",
+    ]
+    if os.name == "nt":  # Windows doesn't tell upper and lower case apart in file names.
+        spellings.append(str(DEFAULT_DB_PATH).upper())
+
+    for spelling in spellings:
+        monkeypatch.setenv("ACCOUNTABLE_DB_PATH", spelling)
+        with pytest.raises(SystemExit, match="never replace your real data"):
+            load_settings()
+
+
+def test_testing_refuses_another_name_for_the_real_database(monkeypatch, tmp_path):
+    real = tmp_path / "data" / "accountable.db"
+    real.parent.mkdir()
+    real.write_bytes(b"")
+    monkeypatch.setattr("accountable.core.settings.DEFAULT_DB_PATH", real)
+    os.link(real, tmp_path / "another name.db")
+    monkeypatch.setenv("ACCOUNTABLE_TESTING", "1")
+    monkeypatch.setenv("ACCOUNTABLE_DB_PATH", str(tmp_path / "another name.db"))
+
+    with pytest.raises(SystemExit, match="never replace your real data"):
+        load_settings()
+
+
+def test_no_backend_test_can_reach_the_real_database(db_path):
     assert load_settings().db_path == db_path

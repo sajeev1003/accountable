@@ -30,21 +30,25 @@ export function Timeline({
   const [editing, setEditing] = useState<Activity>()
   const [deleting, setDeleting] = useState<Activity>()
 
-  if (entries.length === 0) return <EmptyState message={emptyMessage} />
   return (
     <>
-      <ol className="grid">
-        {entries.map(({ activity, on }) => (
-          <TimelineEntry
-            key={activity.id}
-            activity={activity}
-            on={on.kind === of.kind && on.id === of.id ? undefined : on}
-            now={now}
-            onEdit={() => setEditing(activity)}
-            onDelete={() => setDeleting(activity)}
-          />
-        ))}
-      </ol>
+      {/* The dialogs stay open if their activity is deleted elsewhere, even when it was the last one here. */}
+      {entries.length === 0 ? (
+        <EmptyState message={emptyMessage} />
+      ) : (
+        <ol className="grid">
+          {entries.map(({ activity, on }) => (
+            <TimelineEntry
+              key={activity.id}
+              activity={activity}
+              on={on.kind === of.kind && on.id === of.id ? undefined : on}
+              now={now}
+              onEdit={() => setEditing(activity)}
+              onDelete={() => setDeleting(activity)}
+            />
+          ))}
+        </ol>
+      )}
       {editing && <ActivityForm activity={editing} onClose={() => setEditing(undefined)} />}
       {deleting && (
         <DeleteDialog

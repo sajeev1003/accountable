@@ -5,7 +5,7 @@ import { Panel } from '@/components/Panel'
 import { FollowUpCheckbox } from '@/crm/components/FollowUpCheckbox'
 import { firstFollowUps, isOverdue, type FollowUp } from '@/crm/logic/followUps'
 import { formatShortDay } from '@/lib/dates'
-import { count } from '@/lib/format'
+import { count, number } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 /** What needs doing next, as an agenda with the dates down the left. */
@@ -20,7 +20,7 @@ export function FollowUps({ followUps }: { followUps: FollowUp[] }) {
       corner={
         overdue > 0 && (
           <span className="rounded-full bg-alert-text px-2.5 py-0.5 font-mono text-xs font-semibold text-on-dark">
-            {overdue} overdue
+            {number(overdue)} overdue
           </span>
         )
       }

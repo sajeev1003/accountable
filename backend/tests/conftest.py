@@ -45,6 +45,15 @@ def db_path(tmp_path):
     return tmp_path / "accountable.db"
 
 
+@pytest.fixture(autouse=True)
+def own_database(monkeypatch, db_path):
+    """Anything that reads the settings, such as seed, empty or Alembic's own commands, uses the test's database.
+
+    So no test can reach your real data, even one that doesn't say which database to use.
+    """
+    monkeypatch.setenv("ACCOUNTABLE_DB_PATH", str(db_path))
+
+
 @pytest.fixture
 def engine(db_path):
     """A database with the latest tables and no records."""
@@ -114,7 +123,8 @@ def crm(engine) -> Crm:
 def client(engine, db_path):
     """The API, on the same empty database as `crm`."""
     app = create_app(Settings(db_path=db_path))
-    with TestClient(app) as client:
+    # The backend only answers requests sent to this computer's own names, as the browser's are.
+    with TestClient(app, base_url="http://localhost") as client:
         yield client
     app.state.engine.dispose()
 

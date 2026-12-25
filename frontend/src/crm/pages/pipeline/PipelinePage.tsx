@@ -23,10 +23,10 @@ import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { DealForm } from '@/crm/components/DealForm'
 import { applyMove, columnFigures, moveCard, placeOf, toColumns, type Columns, type Move } from '@/crm/logic/board'
-import { movedMessage } from '@/crm/logic/messages'
+import { movedMessage, placeName } from '@/crm/logic/messages'
 import { expectedRevenue, openDeals, total } from '@/crm/logic/metrics'
 import { nameOf } from '@/crm/logic/records'
-import { STAGES, stageName } from '@/crm/logic/stages'
+import { STAGES } from '@/crm/logic/stages'
 import { Column } from '@/crm/pages/pipeline/Column'
 import { CardFace, cardClasses } from '@/crm/pages/pipeline/DealCard'
 import { keyboardCodes, nextPlace, placeUnderCard } from '@/crm/pages/pipeline/keyboard'
@@ -135,7 +135,7 @@ export function PipelinePage() {
   const nameOfCard = (id: number | string) => dealById.get(Number(id))?.name ?? 'The card'
   const describe = (over: Over) => {
     const { stage, index } = placeOver(over)
-    return `place ${index + 1} in ${stageName(stage)}`
+    return placeName(stage, index)
   }
   const announcements: Announcements = {
     onDragStart: ({ active }) => `${nameOfCard(active.id)} picked up.`,
